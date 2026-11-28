@@ -152,7 +152,6 @@ struct HelperLink {
 
 struct Pending {
     agent: String,
-    target: Option<String>,
     link: u64,
     tx: Sender<Reply>,
 }
@@ -551,22 +550,9 @@ fn incoming(sh: &Arc<Shared>, link: u64, msg: &Value) {
             };
             stop_agent(sh, &agent, by);
         }
-        "paused" => {
-            let target = str_of(msg, "target").unwrap_or("").to_string();
-            let driving = {
-                let mut inner = lock(&sh.inner);
-                let a = inner.agents.entry(agent.clone()).or_default();
-                if !a.paused.contains(&target) {
-                    a.paused.push(target.clone());
-                }
-                a.driving.clone()
-            };
-            let _ = state::event_driving(&sh.opts.paths, &agent, "paused", "you", driving.as_deref());
-            fail_where(sh, |p| p.agent == agent && p.target.as_deref() == Some(target.as_str()), || {
-                err("paused", "the user took over this tab or app; wait until he gives it back, or ask him")
-            });
-            write_state(sh);
-        }
+        // No `paused` event: what the user does in a page or an app the
+        // agent drives never pauses it (his tab group is the isolation);
+        // only bise's window pauses (ctl `pause`, broker/ctl.rs).
         "resumed" => {
             if let Some(a) = lock(&sh.inner).agents.get_mut(&agent) {
                 a.paused.clear();
@@ -607,7 +593,7 @@ fn broadcast(sh: &Arc<Shared>, v: &Value) {
 // ---- requests ----
 
 /// One request to a browser or the helper; waits for its reply.
-fn forward(sh: &Arc<Shared>, link: u64, agent: Option<&str>, target: Option<&str>, op: &str, args: &Value, wait: Duration) -> Reply {
+fn forward(sh: &Arc<Shared>, link: u64, agent: Option<&str>, op: &str, args: &Value, wait: Duration) -> Reply {
     let (tx, rx) = channel();
     let (id, w) = {
         let mut inner = lock(&sh.inner);
@@ -624,7 +610,7 @@ fn forward(sh: &Arc<Shared>, link: u64, agent: Option<&str>, target: Option<&str
         let id = inner.next;
         inner.pending.insert(
             id,
-            Pending { agent: agent.unwrap_or("").to_string(), target: target.map(String::from), link, tx },
+            Pending { agent: agent.unwrap_or("").to_string(), link, tx },
         );
         (id, w)
     };
@@ -714,7 +700,7 @@ fn no_browser(sh: &Arc<Shared>) -> Value {
 
 /// `tabs` of one browser for one agent; records the owners.
 fn tabs_of(sh: &Arc<Shared>, link: u64, agent: &str) -> Reply {
-    let mut r = forward(sh, link, Some(agent), None, "tabs", &json!({}), Duration::from_secs(5) + sh.opts.slack)?;
+    let mut r = forward(sh, link, Some(agent), "tabs", &json!({}), Duration::from_secs(5) + sh.opts.slack)?;
     // each tab says its profile (several profiles: tabs lists them all)
     if let Some(p) = profile_of(sh, link) {
         for t in r.as_array_mut().into_iter().flatten().filter_map(Value::as_object_mut) {
@@ -820,7 +806,7 @@ fn handle(sh: &Arc<Shared>, agent: &str, tmpdir: &std::path::Path, op: &str, arg
                 return Err(err("refused", why));
             }
             let (link, b) = pick_browser(sh, agent, str_of(args, "browser"), str_of(args, "profile"))?;
-            let mut r = forward(sh, link, Some(agent), None, "open", args, wait_for(sh, args))?;
+            let mut r = forward(sh, link, Some(agent), "open", args, wait_for(sh, args))?;
             if let Some(t) = str_of(&r, "target") {
                 lock(&sh.inner).owners.insert((agent.to_string(), t.to_string()), link);
                 remember(sh, t, &r);
@@ -847,7 +833,7 @@ fn handle(sh: &Arc<Shared>, agent: &str, tmpdir: &std::path::Path, op: &str, arg
         }
         "apps" => {
             let h = helper(sh)?;
-            let r = forward(sh, h, Some(agent), None, "apps", args, Duration::from_secs(10) + sh.opts.slack)?;
+            let r = forward(sh, h, Some(agent), "apps", args, Duration::from_secs(10) + sh.opts.slack)?;
             let mut inner = lock(&sh.inner);
             for a in r.as_array().into_iter().flatten() {
                 if let (Some(t), Some(n)) = (str_of(a, "target"), str_of(a, "name")) {
@@ -870,9 +856,9 @@ fn on_target(sh: &Arc<Shared>, agent: &str, tmpdir: &std::path::Path, op: &str, 
     if op == "act" && action.is_empty() {
         return Err(err("bad_args", "act needs an action: click, fill, type, press, select, check, hover, scroll, goto, close, wait, read, set_input_files, expect_chooser or wait_chooser"));
     }
-    // one target the user took over, or all of them ("*": ctl `pause`)
+    // paused from bise's window (ctl `pause`: "*", all of its targets)
     if lock(&sh.inner).agents.get(agent).is_some_and(|a| a.paused.iter().any(|p| p == ts || p == "*")) {
-        return Err(err("paused", "the user took over this tab or app; wait until he gives it back, or ask him"));
+        return Err(err("paused", "the user paused you from bise; wait until he gives it back, or ask him"));
     }
     let seen = lock(&sh.inner).seen.get(ts).cloned();
     let wait = wait_for(sh, args);
@@ -920,8 +906,8 @@ fn on_target(sh: &Arc<Shared>, agent: &str, tmpdir: &std::path::Path, op: &str, 
         .then(|| upload_files(sh, args))
         .transpose()?;
     let r = match &upload {
-        Some((sent, _)) => forward(sh, link, Some(agent), Some(ts), op, sent, wait)?,
-        None => forward(sh, link, Some(agent), Some(ts), op, args, wait)?,
+        Some((sent, _)) => forward(sh, link, Some(agent), op, sent, wait)?,
+        None => forward(sh, link, Some(agent), op, args, wait)?,
     };
     if let Some((_, files)) = &upload {
         let url = str_of(&r, "url")

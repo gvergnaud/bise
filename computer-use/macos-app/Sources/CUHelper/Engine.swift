@@ -39,9 +39,6 @@ final class Engine {
     private var driving: [String: (target: String, pid: pid_t)] = [:]
     private var registries: [String: Registry] = [:]       // target → refs
     private var queues: [String: DispatchQueue] = [:]
-    /// Last time we posted an event to an app: the takeover monitor ignores
-    /// what follows it closely.
-    var lastPost = Date.distantPast
     var emit: ([String: Any]) -> Void = { _ in }
 
     // MARK: state (any thread)
@@ -87,7 +84,8 @@ final class Engine {
                 resumed = stopped.remove(agent) != nil || !(paused[agent]?.isEmpty ?? true)
                 paused[agent] = nil
             case "release": driving[agent] = nil
-            // ctl `pause` (docs/issues/18): the user took over the app it drove
+            // ctl `pause` (docs/issues/18): the user paused it from bise's
+            // window (his own input in the app never pauses it)
             case "pause":
                 if let d = driving[agent] { paused[agent, default: []].insert(d.0) }
                 driving[agent] = nil
@@ -97,23 +95,6 @@ final class Engine {
         }
         if kind != "resume" { DispatchQueue.main.async { Overlay.shared.hide(agent: agent) } }
         if resumed { emit(["event": "resumed", "agent": agent]) }
-    }
-
-    /// The user clicked or typed in app `pid` (Takeover): pause who drives it.
-    func userInput(pid: pid_t, force: Bool = false) {
-        if !force && Date().timeIntervalSince(lastPost) < 0.3 { return }
-        var hit: [(String, String)] = []
-        locked {
-            for (agent, d) in driving where d.pid == pid && !(paused[agent]?.contains(d.target) ?? false) {
-                paused[agent, default: []].insert(d.target)
-                hit.append((agent, d.target))
-            }
-        }
-        for (agent, target) in hit {
-            FileHandle.standardError.write("bise Computer Use: \(agent) paused on \(target): user input in pid \(pid)\(force ? " (simulated)" : "")\n".data(using: .utf8)!)
-            DispatchQueue.main.async { Overlay.shared.hide(agent: agent) }
-            emit(["event": "paused", "agent": agent, "target": target])
-        }
     }
 
     // MARK: requests
@@ -136,11 +117,6 @@ final class Engine {
                 var d = Diag.info()
                 d["overlays"] = DispatchQueue.main.sync { Overlay.shared.state() }
                 result = d
-            case "simulate_input":
-                // tests only: what Takeover does when the user clicks in the app
-                let t = try resolve(args["target"] as? String)
-                userInput(pid: t.pid, force: true)
-                result = ["ok": true]
             case "apps": result = try apps()
             case "snapshot": result = try snapshot(agent: agent, args: args)
             case "screenshot": result = try Shot.take(engine: self, agent: agent, args: args)
@@ -302,7 +278,7 @@ final class Engine {
             throw e
         }
         if locked({ paused[agent]?.contains(t.target) ?? false }) {
-            throw CUError("paused", "the user is using \(t.name); wait until they give it back",
+            throw CUError("paused", "the user paused you from bise; wait until he gives it back, or ask him",
                           summary: "paused · you took the wheel in \(t.name)")
         }
         let act = Act(engine: self, agent: agent, target: t, args: args, action: action, verb: verb)

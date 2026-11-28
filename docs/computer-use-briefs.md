@@ -238,7 +238,7 @@ pair and commits the public key; the Web Store keeps the same id).
 - host → ext: `{"stop":"<agent>"}`, `{"resume":"<agent>"}`,
   `{"release":"<agent>"}` (end of turn: detach, keep the tabs),
   `{"drop":"<agent>"}` (close the group unless `user_touched`),
-  `{"pause":"<agent>"}` (the user took over from the window: its tabs
+  `{"pause":"<agent>"}` (the user paused it from bise's window: its tabs
   count as touched and the debugger detaches, until `resume`).
 - `hello.browser`: unbranded Chromium (Vivaldi, Arc) looks like
   `chrome` from the service worker; the extension says `chrome` unless
@@ -247,11 +247,11 @@ pair and commits the public key; the Web Store keeps the same id).
 - `stop`/`release`/`drop` from the host emit no event; only user-caused
   ones do.
 - ext → host events: `{"event":"stopped","agent","reason":"cancel_bar|group_closed"}`,
-  `{"event":"paused","agent","target"}`, `{"event":"resumed","agent"}`.
-  Since extension 0.1.1 the extension never sends `paused`: his focus,
-  clicks and keys in an agent tab leave it the agent's, and taking over
-  is ctl `pause` only. The broker keeps reading `paused` for the helper
-  (C5) and for an older extension still installed.
+  `{"event":"resumed","agent"}`. No `paused` event: his focus, clicks,
+  keys and scrolls in an agent tab leave it the agent's, which keeps
+  driving it (his choice, cu-keep: the agent's tab group is the
+  isolation); pausing is ctl `pause` from bise's window only. The broker
+  ignores a `paused` event from an older extension or helper.
 
 ### C5. Broker ↔ helper app
 
@@ -279,10 +279,10 @@ The helper (`dev.bise.computer-use`) is started by the broker with
   Settings pane).
 - Control lines, no reply: `{"stop":agent}`, `{"resume":agent}`,
   `{"release":agent}` (end of turn: hide the cursor, keep the refs),
-  `{"drop":agent}`, `{"pause":agent}` (the user took over: its driven
-  app counts as paused, the cursor hides).
-- Events as in C4 (`paused` when the user types or clicks in the driven
-  app).
+  `{"drop":agent}`, `{"pause":agent}` (the user paused it from bise's
+  window: its driven app counts as paused, the cursor hides).
+- Events as in C4: no `paused`; his clicks, keys and scrolls in the
+  driven app never pause the agent (cu-keep).
 - The helper refuses the targets of design §5.2 too (`refused`); the
   broker's list is the first check.
 - **Screen Recording relaunch** (cu-apps, b4d31c4): granting Screen
@@ -373,8 +373,8 @@ Goal: the MV3 extension for the Chromium family (design §5.1; spike in
 `docs/research/computer-use-spike/`).
 
 1. `computer-use/extension/`: manifest (permissions of §5.1, pinned
-   `key`), service worker, content script (cursor overlay + takeover
-   detection), no build step unless it pays for itself.
+   `key`), service worker, content script (cursor overlay + the user's
+   touch mark), no build step unless it pays for itself.
 2. Groups: one per agent, `bise · <agent>`, pink, not collapsed, in the
    last focused normal window; inactive tabs only; at most 5 per agent.
 3. CDP via `chrome.debugger`: attach on first action, then
@@ -388,8 +388,9 @@ Goal: the MV3 extension for the Chromium family (design §5.1; spike in
    `ref`), works on the hidden tab (spike).
 5. Cursor overlay per designer (design §5.1, m_3551): dark arrow, light
    edge, pink glow, the agent's name pill, the 300 ms ring.
-6. Stop and takeover: `onDetach(canceled_by_user)`, group closed, user
-   activates/clicks/types in an agent tab → C4 events.
+6. Stop: `onDetach(canceled_by_user)`, group closed → C4 events. The
+   user activating, clicking or typing in an agent tab only marks it
+   touched; the agent keeps driving (cu-keep).
 7. Measure Chrome's intensive throttling on a tab hidden for 6 min that
    polls (design §3): does an action still work, how slow; try
    `Page.setWebLifecycleState`; write the numbers in your report.
@@ -424,7 +425,8 @@ Goal: `bise Computer Use.app` (design §5.2), Swift, bundle id
 6. Overlay cursor: click-through non-activating `NSPanel` over the
    target window, same look as the web one; drawn only when the window is
    visible.
-7. Takeover: user input in the driven app → `paused` event.
+7. User input in the driven app changes nothing for the agent (cu-keep
+   removed the takeover monitor).
 8. Refusals (design §5.2) also checked here (defence in depth).
 9. Signing: a hunk in `packaging/` that signs (hardened runtime) and
    notarizes the app with the Developer ID of packaging.md; ad-hoc in

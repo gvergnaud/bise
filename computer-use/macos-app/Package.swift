@@ -21,7 +21,7 @@ let package = Package(
         // pure logic, no macOS frameworks: roles, snapshot text, locators,
         // diff, refusals, key names (checked by cu-check)
         .target(name: "CUCore"),
-        // the helper: C5 server, AX, ScreenCaptureKit, overlay, takeover
+        // the helper: C5 server, AX, ScreenCaptureKit, overlay
         .target(name: "CUHelper", dependencies: ["CUCore"]),
         // the app's executable (calls CUHelper's main)
         .executableTarget(name: "BiseComputerUse", dependencies: ["CUHelper"]),

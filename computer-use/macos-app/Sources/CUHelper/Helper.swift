@@ -6,9 +6,6 @@ import AppKit
 import CUCore
 
 var socketPath = (NSHomeDirectory() as NSString).appendingPathComponent(".bise/run/computer-use-app.sock")
-/// --no-takeover (tests): the user's own clicks don't pause the agents
-/// (the tests use the simulate_input op instead)
-var takeover = true
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     var server: Server?
@@ -19,7 +16,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             exit(1)
         }
         server = s
-        if takeover { Takeover.start(engine: Engine.shared) }
     }
     func applicationWillTerminate(_ n: Notification) { unlink(socketPath) }
 }
@@ -32,7 +28,6 @@ public func helperMain() {
     while let a = args.next() {
         switch a {
         case "--socket": if let p = args.next() { socketPath = (p as NSString).expandingTildeInPath }
-        case "--no-takeover": takeover = false
         case "--version": print(helperVersion); exit(0)
         case "--write-iconset":
             // the placeholder icon (bundle.sh): the agents' cursor on paper

@@ -17,7 +17,7 @@ pub struct Agent {
     /// "amazon.fr", "TextEdit"
     pub place: Option<String>,
     pub since_ms: Option<u64>,
-    /// the targets the user took over (C4/C5 `paused`)
+    /// paused from bise's window (ctl `pause`: `"*"`, all its targets)
     pub paused: Vec<String>,
     pub stopped: bool,
     /// what it drove when it was stopped (`driving` is None by then): the

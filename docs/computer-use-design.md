@@ -195,7 +195,7 @@ repl-live ── plugin bridge (built-in plugin "computer") ── `bise compute
                                                                ▼
                                      broker: `bise computer-use broker` (one per machine)
                                         ├─ web:  native messaging port ⇄ bise Chrome extension (one per Chrome profile)
-                                        │          tab groups, chrome.debugger (CDP), overlay cursor, takeover detection
+                                        │          tab groups, chrome.debugger (CDP), overlay cursor, stop
                                         └─ apps: XPC/socket ⇄ bise Computer Use.app (AX, ScreenCaptureKit, overlay window)
 hub ── "stop <agent>" / "stop all" ──▶ broker
 ```
@@ -280,8 +280,9 @@ hub ── "stop <agent>" / "stop all" ──▶ broker
 - Refused apps: terminals (Terminal, Ghostty, iTerm2, WezTerm, kitty,
   Alacritty, Warp), bise itself, System Settings' Privacy & Security,
   Keychain Access, password managers, `loginwindow`.
-- User input in the driven app (an `NSEvent` global monitor, mouse/keys
-  while that app is frontmost) pauses the agent, like the web takeover.
+- User input in the driven app changes nothing for the agent: it keeps
+  driving it (his choice, cu-keep; the helper has no input monitor).
+  Only bise's window pauses it (ctl `pause`).
 
 ## 6. The agent API: a small Playwright-like SDK
 
@@ -395,8 +396,8 @@ Every `computer.*` call goes through the gate like a connector call.
 | click on the `↖` mark, `/stop <agent>` | the same, from anywhere |
 | Chrome's yellow bar Cancel | `onDetach(canceled_by_user)` → the agent is stopped |
 | closing the agent's tab group | the same |
-| taking over from bise's window, or touching the driven app | pause, not stop: "? you took the wheel · ⏎ give it back" |
-| focusing, clicking or typing in an agent tab | nothing: the agent keeps driving it (the tab counts as touched for `/drop`) |
+| taking over from bise's window | pause, not stop: "? you took the wheel · ⏎ give it back" |
+| focusing, clicking, typing or scrolling in an agent tab or the driven app | nothing: the agent keeps driving it (a tab counts as touched for `/drop`) |
 | `/computer-use` → "stop all" | every agent lets go |
 
 Each stop writes one line in main's feed: "↖ api-v2 stopped driving

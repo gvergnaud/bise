@@ -223,7 +223,7 @@ try {
       console.log(`skip helper: no dev host at ${devhost} (computer-use/macos-app/scripts/bundle.sh --debug --devhost)`);
     } else {
       const sock = path.join(s.home, "run", "computer-use-app.sock");
-      const startHelper = () => spawn(devhost, ["--socket", sock, "--no-takeover"], { stdio: "ignore" });
+      const startHelper = () => spawn(devhost, ["--socket", sock], { stdio: "ignore" });
       let h = startHelper();
       await waitFor(() => existsSync(sock), 5000);
       // `permissions` is what /computer-use polls every second (C6); `apps`

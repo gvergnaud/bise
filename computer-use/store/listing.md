@@ -20,7 +20,7 @@ bise computer use lets the AI agents of bise (https://bise.dev), the terminal ap
 What it does
 - Each agent works in its own tab group, named after it ("bise · api-v2"). Its tabs open in the background and never take your active tab.
 - Agents read pages as text, click, type, fill forms and take screenshots of their own tabs, with your logins, like you would.
-- A small "↖ api-v2" marker shows which tab an agent is using. Touch one of its tabs and the agent pauses; stop it from bise at any time.
+- A small "↖ api-v2" marker shows which tab an agent is using. Look at or use one of its tabs and the agent keeps working; pause or stop it from bise at any time.
 
 What it never does
 - It never types passwords, 2FA codes or card numbers: an agent asks you to sign in yourself.

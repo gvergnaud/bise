@@ -340,7 +340,7 @@ async function act(agent, args) {
         return { ok: true, changed: "", summary: withPlace("gave the tab to you", where), handed_over: true };
     }
     if (t.paused)
-        fail("paused", "the user is using this tab; wait until they give it back, or ask them", { summary: withPlace(failure(action, targetLabel(args, undefined), "paused"), await place()) });
+        fail("paused", "the user paused you from bise; wait until he gives it back, or ask him", { summary: withPlace(failure(action, targetLabel(args, undefined), "paused"), await place()) });
     return serial(t, async () => {
         let el = null;
         try {

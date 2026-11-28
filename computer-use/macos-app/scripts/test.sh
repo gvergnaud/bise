@@ -40,9 +40,7 @@ ok() { n=$((n + 1)); echo "ok   $1"; }
 ko() { n=$((n + 1)); fails=$((fails + 1)); echo "FAIL $1"; [ -n "${2:-}" ] && echo "     $2" | cut -c1-600; }
 
 probe0="$("$bin/cu-client" --probe)"
-# --no-takeover: your own clicks meanwhile must not pause the tester (the
-# takeover path is driven by simulate_input below)
-open -g -n --stderr "$WORK/helper.err" "$DEV/bise Computer Use dev.app" --args --socket "$SOCK" --no-takeover
+open -g -n --stderr "$WORK/helper.err" "$DEV/bise Computer Use dev.app" --args --socket "$SOCK"
 for _ in $(seq 40); do [ -S "$SOCK" ] && break; sleep 0.25; done
 [ -S "$SOCK" ] || { echo "the dev host did not start"; exit 1; }
 
@@ -172,10 +170,10 @@ sleep 0.3
 c diag '{}'
 expect "release hides the cursor" 'not any(o["agent"] == "tester" and o["visible"] for o in r["result"]["overlays"])'
 
-# takeover, stop, resume
+# pause from bise's window (ctl pause; the user's own input in the app
+# never pauses), stop, resume
 c act "{$T,\"action\":\"click\",\"locator\":{\"role\":\"button\",\"name\":\"Add one\"}}"
-"$bin/cu-client" --socket "$SOCK" "{\"id\":900,\"op\":\"simulate_input\",\"args\":{$T}}" --wait-event paused 3 > "$WORK/ev" 2>&1
-grep -q '"event":"paused"' "$WORK/ev" && grep -q '"target":"app:test.bise.cu-testapp"' "$WORK/ev" && ok "takeover: paused event" || ko "takeover: no paused event" "$(cat "$WORK/ev")"
+ctl '{"pause":"tester"}'
 c act "{$T,\"action\":\"click\",\"locator\":{\"role\":\"button\",\"name\":\"Add one\"}}"
 expect "paused: the next act fails" 'r["error"]["code"] == "paused" and r["error"]["summary"] == "paused · you took the wheel in cu test"'
 c act "{$T,\"action\":\"click\",\"locator\":{\"role\":\"button\",\"name\":\"Add one\"}}" other

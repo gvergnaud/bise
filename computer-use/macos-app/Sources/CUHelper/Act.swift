@@ -265,7 +265,6 @@ struct Act {
     func hover(_ el: AXUIElement?) throws {
         guard let f = el?.frame else { throw CUError("bad_args", "hover needs a ref or a locator") }
         let p = CGPoint(x: f.midX, y: f.midY)
-        engine.lastPost = Date()
         CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: p, mouseButton: .left)?.postToPid(target.pid)
     }
 
@@ -293,7 +292,6 @@ struct Act {
             throw CUError("needs_front", "\(target.name) can't be scrolled in the background")
         }
         ev.location = CGPoint(x: visible.midX, y: visible.midY)
-        engine.lastPost = Date()
         ev.postToPid(target.pid)
         return dir
     }
@@ -356,7 +354,6 @@ struct Act {
     // MARK: events to the pid (never global: the cursor and the front app stay)
 
     func press(_ chords: [KeyChord]) {
-        engine.lastPost = Date()
         for k in chords {
             var flags: CGEventFlags = []
             if k.shift { flags.insert(.maskShift) }
@@ -373,7 +370,6 @@ struct Act {
     }
 
     func postText(_ text: String) {
-        engine.lastPost = Date()
         let units = Array(text.utf16)
         var i = 0
         while i < units.count {

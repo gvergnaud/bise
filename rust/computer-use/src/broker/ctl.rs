@@ -61,7 +61,7 @@ pub(super) fn pause_agent(sh: &Arc<Shared>, agent: &str) -> Reply {
     };
     let _ = state::event_driving(&sh.opts.paths, agent, "paused", "you", driving.as_deref());
     broadcast(sh, &json!({"pause": agent}));
-    fail_where(sh, |p| p.agent == agent, || err("paused", "the user took over; wait until they give it back, or ask them"));
+    fail_where(sh, |p| p.agent == agent, || err("paused", "the user paused you from bise; wait until he gives it back, or ask him"));
     write_state(sh);
     Ok(json!({"paused": agent}))
 }
@@ -111,7 +111,7 @@ fn request_permission(sh: &Arc<Shared>, what: &str) -> Reply {
         return Err(err("bad_args", "request takes what: accessibility or screen_recording"));
     }
     let h = helper(sh)?;
-    match forward(sh, h, None, None, "request", &json!({"what": what}), Duration::from_secs(30) + sh.opts.slack) {
+    match forward(sh, h, None, "request", &json!({"what": what}), Duration::from_secs(30) + sh.opts.slack) {
         Err(e) if what == "screen_recording" && e["code"] == "no_helper" => {
             Ok(json!({"what": what, "relaunching": true}))
         }
@@ -145,7 +145,7 @@ fn permissions(sh: &Arc<Shared>) -> Value {
                 if due {
                     drop(_g);
                     return match helper(sh) {
-                        Ok(id) => forward(sh, id, None, None, "permissions", &json!({}), Duration::from_secs(2)).unwrap_or(unknown),
+                        Ok(id) => forward(sh, id, None, "permissions", &json!({}), Duration::from_secs(2)).unwrap_or(unknown),
                         Err(_) => unknown,
                     };
                 }
@@ -154,7 +154,7 @@ fn permissions(sh: &Arc<Shared>) -> Value {
         }
     };
     match id {
-        Some(id) => forward(sh, id, None, None, "permissions", &json!({}), Duration::from_secs(2)).unwrap_or(unknown),
+        Some(id) => forward(sh, id, None, "permissions", &json!({}), Duration::from_secs(2)).unwrap_or(unknown),
         None => unknown,
     }
 }
@@ -182,7 +182,7 @@ fn show(sh: &Arc<Shared>, args: &Value) -> Reply {
     if let Some(p) = str_of(args, "url_prefix").filter(|p| !p.is_empty()) {
         fwd["url_prefix"] = json!(p);
     }
-    let mut r = forward(sh, link, None, None, "show", &fwd, Duration::from_secs(5) + sh.opts.slack)?;
+    let mut r = forward(sh, link, None, "show", &fwd, Duration::from_secs(5) + sh.opts.slack)?;
     r["browser"] = json!(b.key);
     Ok(r)
 }

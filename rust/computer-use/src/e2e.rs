@@ -486,14 +486,13 @@ fn apps_through_the_helper() {
         assert_eq!(code(&mut a, "snapshot", json!({"target": format!("app:{}", b)}))["code"], "refused", "{}", b);
     }
     assert_eq!(code(&mut a, "act", json!({"target": "app:com.apple.systempreferences", "window": "Privacy & Security", "action": "click"}))["code"], "refused");
-    // the user types in the driven app: paused, then resumed
+    // the user types in the driven app (an older helper said `paused`):
+    // the agent keeps driving it (cu-keep)
     helper.event(json!({"event": "paused", "agent": "figma-bot", "target": t}));
-    wait_until("paused", || state::read(&p)["agents"]["figma-bot"]["paused"] == true);
-    assert_eq!(code(&mut a, "act", json!({"target": t, "action": "type", "text": "x"}))["code"], "paused");
-    assert_eq!(ok(&mut a, "status", json!({}))["me"]["paused"], json!([t]));
-    helper.event(json!({"event": "resumed", "agent": "figma-bot"}));
-    wait_until("resumed", || state::read(&p)["agents"]["figma-bot"]["paused"] == false);
     ok(&mut a, "act", json!({"target": t, "action": "type", "text": "x"}));
+    assert_eq!(ok(&mut a, "status", json!({}))["me"]["paused"], json!([]));
+    assert_eq!(state::read(&p)["agents"]["figma-bot"]["paused"], false);
+    assert!(state::events(&p).iter().all(|e| e["event"] != "paused"));
     // stop reaches the helper too
     cli::control(&p, "stop", &json!({"agent": "figma-bot"})).unwrap();
     wait_until("helper stop", || helper.control.lock().unwrap().contains(&json!({"stop": "figma-bot"})));
@@ -530,13 +529,11 @@ fn stop_pause_resume_and_drop() {
     let mut a = agent(&p, "api-v2", &d);
     let t = ok(&mut a, "open", json!({"url": "https://github.com/"}))["target"].as_str().unwrap().to_string();
 
-    // the user clicks in the agent's tab: that tab pauses
+    // the user clicks in the agent's tab (an older extension said
+    // `paused`): the agent keeps driving it (cu-keep)
     ext.event(json!({"event": "paused", "agent": "api-v2", "target": t}));
-    wait_until("paused", || state::read(&p)["agents"]["api-v2"]["paused"] == true);
-    assert_eq!(code(&mut a, "act", json!({"target": t, "action": "click"}))["code"], "paused");
-    ext.event(json!({"event": "resumed", "agent": "api-v2"}));
-    wait_until("resumed", || state::read(&p)["agents"]["api-v2"]["paused"] == false);
     ok(&mut a, "act", json!({"target": t, "action": "click"}));
+    assert_eq!(state::read(&p)["agents"]["api-v2"]["paused"], false);
 
     // `bise computer-use stop`: a running action fails at once, the next ones too
     let p2 = p.clone();
@@ -573,7 +570,7 @@ fn stop_pause_resume_and_drop() {
         .iter()
         .map(|e| (e["event"].as_str().unwrap().to_string(), e["by"].as_str().unwrap().to_string()))
         .collect();
-    let want = [("paused", "you"), ("resumed", "you"), ("stopped", "you"), ("resumed", "you"), ("stopped", "cancel_bar"), ("resumed", "you"), ("stopped", "group_closed")];
+    let want = [("stopped", "you"), ("resumed", "you"), ("stopped", "cancel_bar"), ("resumed", "you"), ("stopped", "group_closed")];
     assert_eq!(ev, want.map(|(a, b)| (a.to_string(), b.to_string())));
     assert!(state::events(&p).iter().all(|e| e["agent"] == "api-v2" && e["t"].as_u64().is_some()));
 

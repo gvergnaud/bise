@@ -51,7 +51,7 @@ pub(super) fn peek(sh: &Arc<Shared>, agent: &str, args: &Value) -> Reply {
     };
     let mw = args.get("max_width").and_then(Value::as_u64).unwrap_or(1280).clamp(64, 4096);
     let fwd = json!({"target": target, "max_width": mw});
-    let r = forward(sh, link, Some(agent), Some(&target), "peek", &fwd, Duration::from_secs(5) + sh.opts.slack)?;
+    let r = forward(sh, link, Some(agent), "peek", &fwd, Duration::from_secs(5) + sh.opts.slack)?;
     let Some(data) = str_of(&r, "data").filter(|d| !d.is_empty()) else {
         return Err(err("timeout", "the still came back empty; try again"));
     };

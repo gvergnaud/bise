@@ -76,7 +76,7 @@ pub(super) fn status(sh: &Arc<Shared>, agent: Option<&str>) -> Value {
     // fresh permissions from a running helper
     let h = lock(&sh.inner).helper.as_ref().map(|h| h.id);
     if let Some(h) = h {
-        if let Ok(p) = forward(sh, h, None, None, "permissions", &json!({}), Duration::from_secs(2)) {
+        if let Ok(p) = forward(sh, h, None, "permissions", &json!({}), Duration::from_secs(2)) {
             if let Some(hl) = lock(&sh.inner).helper.as_mut().filter(|x| x.id == h) {
                 for k in ["accessibility", "screen_recording"] {
                     if let Some(v) = p.get(k) {
