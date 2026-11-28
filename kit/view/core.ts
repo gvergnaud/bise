@@ -200,6 +200,12 @@ export function typed(e: Pick<KeyboardEvent, "ctrlKey" | "metaKey" | "altKey" | 
   return g === 1 && !/[\u0000-\u001f\u007f]/.test(e.key) ? e.key : null;
 }
 
+/** Tab alone (no shift, no modifier, no IME): over a selection it asks with the selection alone
+ * (`take`), as tab on a selection in a thread quotes it (art-quote). */
+export function tabAsks(e: Pick<KeyboardEvent, "ctrlKey" | "metaKey" | "altKey" | "shiftKey" | "isComposing" | "key">): boolean {
+  return e.key === "Tab" && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey && !e.isComposing;
+}
+
 /** How he asked about a selection: his first typed character (`key`), or a click on the pill
  * (`take`). The host takes a selection into his message only with one of them (A5). */
 export type Ask = { readonly key: string } | { readonly take: true };

@@ -5,7 +5,7 @@
 // Split out of ThreadScreen.tsx (the file cap). Owner: nm-composer.
 import { openChange } from '@/review/openChange';
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ANCHOR_EVENT, type AnchorAct } from '@/artifacts/useFrameNote';
+import { ANCHOR_EVENT, actInto, type AnchorAct } from '@/artifacts/useFrameNote';
 import { load, save } from '@/composer/drafts';
 import { shownName } from '@/agents/model';
 import { Composer, flashWords, useApprovalsFlash, useComposerSources } from '@/composer';
@@ -202,7 +202,8 @@ export const ThreadComposer = memo(function ThreadComposer({
   // them with send now / edit / delete, ↑ in the empty field edits the newest (ThreadQueue.ts)
   const queue = useThreadQueue(project, agent, actions);
   // the composer about an open artifact: a selection in its frame (artifacts/useFrameNote.ts)
-  // comes as a numbered attachment at the caret, and the composer takes the focus for his words
+  // comes as a numbered attachment at the caret, his Tab on a bise page's words as a quote chip
+  // (actInto), and the composer takes the focus for his words
   const aboutId = about?.id;
   useEffect(() => {
     if (aboutId === undefined) return;
@@ -211,10 +212,8 @@ export const ThreadComposer = memo(function ThreadComposer({
       if (d.project !== project || d.id !== aboutId) return;
       const a = actions.current;
       if (a === null) return;
-      // his first typed character took the selection in the frame: it goes after the chip
-      const { key, ...note } = d.note;
-      a.anchor({ ...note, file: d.file });
-      if (key !== undefined) a.insertText(key);
+      // a selection as an attachment (his first typed character after it), a page's Tab as a quote chip
+      actInto(a, d);
     };
     window.addEventListener(ANCHOR_EVENT, on);
     return () => {

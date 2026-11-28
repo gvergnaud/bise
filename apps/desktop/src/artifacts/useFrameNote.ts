@@ -1,6 +1,7 @@
 // The side panel's frame and the maker's composer (plan §9b, designer's pick 2, art-notes
 // 8b85fec14): the viewer draws its own pill 'type to ask about it · ⌘C copy' over his selection and,
-// on his click or his first typed key, posts the selection to the window (frameNote.ts reads it).
+// on his click or his first typed key, posts the selection to the window (frameNote.ts reads it);
+// a bise page posts his selected words on Tab, a quote chip as Tab on a thread's selection (art-quote).
 // The window then makes it a numbered attachment in the maker's composer and gives that composer the
 // focus, so his next keys go there. The composer listens to ANCHOR_EVENT (thread/ThreadComposer.tsx),
 // the one with `about` this artifact. A web page's pinch (web-pinch, his m_45441): the frame's forwarder (main/pinch.ts) sends {bise: pinch} and {bise: pan}, and the window zooms
@@ -12,20 +13,37 @@ import { useEffect, type RefObject } from 'react';
 import { FRAME_KINDS, originOf, readFrame, type FrameNote } from './frameNote';
 import { FIT, clampView, lookOf, panBy, pinchFactor, roomOf, zoomAt, type View } from './pagezoom';
 import { claimZoomKeys } from './zoomKeys';
+import type { ComposerActions } from '@/composer';
+import { quoteText } from '@/thread/quote';
 
 /** The window event between the open artifact and its maker's composer. */
 export const ANCHOR_EVENT = 'bise:artifact-anchor';
 
-/** The selection to attach in the composer about artifact `id`, with the file's name for its row. */
-export interface AnchorAct {
-  readonly project: string;
-  readonly id: string;
-  readonly note: FrameNote;
-  readonly file: string;
-}
+/**
+ * What goes in the composer about artifact `id`, with the file's name: a selection to attach
+ * (`note`: a document view's, its anchor kept), or his words quoted with Tab on a bise page
+ * (`quote`: the thread's quote chip, from the artifact's title).
+ */
+export type AnchorAct = { readonly project: string; readonly id: string; readonly file: string } & ({ readonly note: FrameNote } | { readonly quote: string });
 
 export function sendAnchorAct(a: AnchorAct): void {
   window.dispatchEvent(new CustomEvent<AnchorAct>(ANCHOR_EVENT, { detail: a }));
+}
+
+/**
+ * An act into the composer about that artifact: a quote as the thread's (threadQuote.tsx: the
+ * words read by quoteText, from the artifact's title), a selection as a numbered attachment (his
+ * first typed character after it). Pure but for the composer's actions.
+ */
+export function actInto(a: ComposerActions, d: AnchorAct): void {
+  if ('quote' in d) {
+    const text = quoteText(d.quote);
+    if (text !== '') a.quote(text, d.file);
+    return;
+  }
+  const { key, ...note } = d.note;
+  a.anchor({ ...note, file: d.file });
+  if (key !== undefined) a.insertText(key);
 }
 
 /**
@@ -72,6 +90,10 @@ export function useFrameNote(frame: RefObject<HTMLIFrameElement | null>, src: st
       if (m === null) return;
       if (m.kind === 'anchor') {
         sendAnchorAct({ project, id, note: m.note, file });
+        return;
+      }
+      if (m.kind === 'quote') {
+        sendAnchorAct({ project, id, quote: m.text, file });
         return;
       }
       if (el === null) return;

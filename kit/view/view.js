@@ -146,6 +146,11 @@ export async function connect(opts) {
         globalThis.addEventListener("keydown", (e) => {
             if (!picked || e.defaultPrevented || editable(e.target))
                 return;
+            // tab: the selection alone, as tab on a selection in a thread (art-quote)
+            if (core.tabAsks(e)) {
+                e.preventDefault();
+                return ask({ take: true });
+            }
             const key = core.typed(e);
             if (!key)
                 return;

@@ -6,6 +6,9 @@
 // - anchor: a selection, frame -> window (frameNote.ts readFrameNote; the viewer shell's select.js
 //   that sent it is gone with /a/<id>/view, docs/plugin-apps.md step 5: a view's selection goes
 //   through its host now)
+// - quote: {text}, his selected words on a bise page and Tab, frame -> window (kit/notes.js, which
+//   writes the kind as a literal; frameNote.ts readFrame): a quote chip in the composer beside it,
+//   as Tab on a selection in a thread (art-quote)
 // - esc: an esc the page didn't use, frame -> window (the desktop's injected guard.ts ESC_FORWARD)
 // - pinch: {dy, x, y, w}, a trackpad pinch the page didn't use, frame -> window (the desktop's
 //   injected main/pinch.ts PINCH_FORWARD; the window zooms the frame itself, useFrameNote.ts)
@@ -20,4 +23,4 @@
 //   -> its own frames (the desktop's injected main/findagent.ts FIND_AGENT; artifact-find)
 // - found: {seq, n}, how many matches a frame and its own frames hold, frame -> parent (FIND_AGENT)
 
-export const FRAME = Object.freeze({ anchor: "anchor", esc: "esc", pinch: "pinch", pan: "pan", room: "room", storage: "site-storage", find: "find", found: "found" });
+export const FRAME = Object.freeze({ anchor: "anchor", quote: "quote", esc: "esc", pinch: "pinch", pan: "pan", room: "room", storage: "site-storage", find: "find", found: "found" });

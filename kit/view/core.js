@@ -166,6 +166,11 @@ export function typed(e) {
     const g = typeof Intl !== "undefined" && Intl.Segmenter ? [...new Intl.Segmenter().segment(e.key)].length : [...e.key].length;
     return g === 1 && !/[\u0000-\u001f\u007f]/.test(e.key) ? e.key : null;
 }
+/** Tab alone (no shift, no modifier, no IME): over a selection it asks with the selection alone
+ * (`take`), as tab on a selection in a thread quotes it (art-quote). */
+export function tabAsks(e) {
+    return e.key === "Tab" && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey && !e.isComposing;
+}
 /** The most characters a place's label keeps (bise_proto::anchor::LABEL_MAX). */
 export const LABEL_MAX = 60;
 /** A view's own short name for a place (`page 2 · an area`, `0:12`): one line, at most 60

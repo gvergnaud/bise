@@ -201,6 +201,11 @@ export async function connect(opts: Options): Promise<View> {
   if (typeToAsk && globalThis.addEventListener) {
     globalThis.addEventListener("keydown", (e: KeyboardEvent) => {
       if (!picked || e.defaultPrevented || editable(e.target)) return;
+      // tab: the selection alone, as tab on a selection in a thread (art-quote)
+      if (core.tabAsks(e)) {
+        e.preventDefault();
+        return ask({ take: true });
+      }
       const key = core.typed(e);
       if (!key) return;
       e.preventDefault();

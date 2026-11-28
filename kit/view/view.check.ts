@@ -271,9 +271,13 @@ law("a selection, and a typed key over it on a read-only document", async () => 
     assert.equal(key("w", { tagName: "INPUT" }), false, "typing in a field stays there");
     assert.equal(key("w"), true);
     assert.equal(key("h"), false, "asked once: the next keys are the view's");
+    // tab over a selection: the selection alone (take), as tab quotes a thread's (art-quote); shift-tab stays the view's
+    assert.equal(key("Tab"), false, "nothing picked: tab is the view's");
+    view.onSelection("row:8", "gross margin");
+    assert.equal(key("Tab", { tagName: "DIV" }), true);
     view.onSelection(null);
     const sel = h.sent.filter((m) => m.method === M.selection).map((m) => m.params);
-    assert.deepEqual(sel, [{ anchor: "row:7", text: "net revenue" }, { anchor: "row:7", text: "net revenue", key: "w" }, { anchor: null }]);
+    assert.deepEqual(sel, [{ anchor: "row:7", text: "net revenue" }, { anchor: "row:7", text: "net revenue", key: "w" }, { anchor: "row:8", text: "gross margin" }, { anchor: "row:8", text: "gross margin", take: true }, { anchor: null }]);
     assert.throws(() => view.onSelection("x".repeat(513)), RangeError);
   } finally {
     delete g.addEventListener;

@@ -476,6 +476,19 @@
             return null;
         return fromRange(sel.getRangeAt(0), page);
     }
+    // his selected words on the page to quote (tab in the desktop's frame, art-quote): as they read,
+    // trailing blank lines dropped (the thread's quoteText), or null: nothing selected, only blanks,
+    // or a selection outside the page or in the note layer's own parts (its list, its field)
+    function quotable(sel, page) {
+        if (!sel || sel.rangeCount === 0 || sel.isCollapsed)
+            return null;
+        const r = sel.getRangeAt(0);
+        const at = r.commonAncestorContainer.nodeType === 1 ? r.commonAncestorContainer : r.commonAncestorContainer.parentElement;
+        if (!at || !page.contains(at) || at.closest("[data-kit-ui]"))
+            return null;
+        const text = String(sel).replace(/\n+$/u, "");
+        return text.trim() ? text : null;
+    }
     function fromRange(r, page) {
         const start = r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentElement;
         const block = start && start.closest("[data-kit][data-id]");
@@ -1129,6 +1142,26 @@
             }
             addNote(k);
         });
+        // ---- in the desktop's frame (named bise-app): tab on his selected words quotes them in the
+        // message beside the page, as tab on a selection in a thread (art-quote); posted as
+        // {bise: quote, text} (kit/office/frame.ts FRAME.quote: a classic script can't import it).
+        // No selection: tab is the next block's, as always; in a browser, tab is the browser's.
+        doc.addEventListener("keydown", (e) => {
+            if (win.name !== "bise-app" || win.parent === win)
+                return;
+            if (e.key !== "Tab" || e.shiftKey || e.metaKey || e.ctrlKey || e.altKey || e.isComposing || e.defaultPrevented)
+                return;
+            if (e.target === input || editing || writing())
+                return;
+            const text = quotable(doc.getSelection(), page);
+            if (text === null)
+                return;
+            e.preventDefault();
+            e.stopPropagation();
+            win.parent.postMessage({ bise: "quote", text }, "*");
+            doc.getSelection().removeAllRanges();
+            hideTools();
+        }, true);
         // the toolbar's keys: ← → between its buttons, esc back to the block
         tools.addEventListener("keydown", (e) => {
             const bs = [...tools.querySelectorAll("button")], i = bs.indexOf(doc.activeElement);

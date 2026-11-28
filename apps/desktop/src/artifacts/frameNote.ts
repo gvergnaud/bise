@@ -127,9 +127,10 @@ function fromFrame(from: FrameFrom, frame: FrameOf): boolean {
   return from.source === frame.window && from.origin.toLowerCase() === frame.origin;
 }
 
-/** What the frame said: a selection, or a web page's pinch or pan (web-pinch). */
+/** What the frame said: a selection, his words quoted with Tab on a bise page, or a web page's pinch or pan (web-pinch). */
 export type FrameMsg =
   | { readonly kind: 'anchor'; readonly note: FrameNote }
+  | { readonly kind: 'quote'; readonly text: string }
   | { readonly kind: 'pinch'; readonly dy: number; readonly x: number; readonly y: number; readonly w: number }
   | { readonly kind: 'pan'; readonly dx: number; readonly dy: number; readonly w: number };
 
@@ -146,14 +147,19 @@ function readWheel(data: Obj): FrameMsg | null {
   return num(data.dx) && num(data.dy) && width(data.w) ? { kind: 'pan', dx: data.dx, dy: data.dy, w: data.w } : null;
 }
 
+/** The most characters a quote from the frame may carry (a whole page's text, never more). */
+export const FRAME_QUOTE_MAX = 100_000;
+
 /**
  * A message from the frame, read once for every kind it may send the window (kit/office/frame.js):
- * a selection (readFrameNote), a web page's {bise: pinch} or {bise: pan}; null for anything else, or not from
- * that frame on the pages server. Pure.
+ * a selection (readFrameNote), his words quoted with Tab ({bise: quote, text}: kit/notes.js, some
+ * words, at most FRAME_QUOTE_MAX), a web page's {bise: pinch} or {bise: pan}; null for anything
+ * else, or not from that frame on the pages server. Pure.
  */
 export function readFrame(data: unknown, from: FrameFrom, frame: FrameOf): FrameMsg | null {
   if (!fromFrame(from, frame) || !isObj(data)) return null;
   if (data.bise === FRAME_KINDS.pinch || data.bise === FRAME_KINDS.pan) return readWheel(data);
+  if (data.bise === FRAME_KINDS.quote) return str(data.text) && data.text.trim() !== '' && data.text.length <= FRAME_QUOTE_MAX ? { kind: 'quote', text: data.text } : null;
   const note = readFrameNote(data, from, frame);
   return note === null ? null : { kind: 'anchor', note };
 }
