@@ -60,6 +60,24 @@ const FONT = '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue"
 // the DS overlay scrollbar's look: a 4 px thumb in text-3, no track
 const scrollConfig = { barSize: 4, thumbMargin: 2, barBorder: 0, trackBackgroundColor: "rgba(0,0,0,0)", trackBorderColor: "rgba(0,0,0,0)", thumbBackgroundColor: "rgba(138,129,116,0.6)", thumbHoverBackgroundColor: "rgba(138,129,116,0.8)", thumbActiveBackgroundColor: "rgba(138,129,116,0.9)", hideTrackWhenUnscrollable: true };
 
+/**
+ * A CSS color as one Univer's canvas reads (`rgba(r,g,b,a)`), or null: none, or not a color. The
+ * host's tokens may be any CSS color (dark's rules are `color-mix(...)`, apps/desktop
+ * src/ds/tokens.css), and Univer's CanvasColorService knows only #hex, rgb(), rgba() and named
+ * colors: on any other it throws in every render, a blank grid (xlsx-blank). The browser paints it
+ * on one pixel and its bytes are the color.
+ */
+function plainColor(css: string): string | null {
+  if (!css || !CSS.supports("color", css)) return null;
+  const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+  if (!ctx) return null;
+  ctx.canvas.width = ctx.canvas.height = 1;
+  ctx.fillStyle = css;
+  ctx.fillRect(0, 0, 1, 1);
+  const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
+  return `rgba(${r},${g},${b},${+((a ?? 0) / 255).toFixed(3)})`;
+}
+
 let styled = false;
 
 /** Univer's stylesheet in the page, once. */
@@ -132,10 +150,10 @@ export function mountGrid(el: HTMLElement, data: UWorkbook, opts: { dark: boolea
   // the gridlines in dark: the kit's rule color (tokens.css --line, the warm grey of the panel's
   // own rules; designer m_37891), never Univer's olive; in light Univer's own (signed as is)
   const lines = (dark: boolean): void => {
-    const rule = dark ? getComputedStyle(document.documentElement).getPropertyValue("--line").trim() : "";
+    const rule = dark ? plainColor(getComputedStyle(document.documentElement).getPropertyValue("--line").trim()) : null;
     quiet = true;
     try {
-      for (const ws of book.getSheets()) ws.setGridLinesColor((rule || undefined) as string);
+      for (const ws of book.getSheets()) ws.setGridLinesColor((rule ?? undefined) as string);
     } catch {
       // a look, never a reason to fail the grid
     } finally {
