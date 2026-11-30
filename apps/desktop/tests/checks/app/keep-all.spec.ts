@@ -139,7 +139,7 @@ test("app/keep-all: threads: two targets' drafts, ⌘F, an open row, the termina
       await expect(page.getByTestId('thread.screen')).toHaveAttribute('data-agent', 'main', { timeout: 5000 });
       await field(page).click();
       await page.keyboard.type(MAIN);
-      // back to perf by the bar's ‹ (a click on perf's outer row opens its ask in place when it asks)
+      // back to perf by the bar's ‹
       await page.getByTestId('app.bar.back').click();
       await expect(page.getByTestId('thread.screen')).toHaveAttribute('data-agent', 'perf', { timeout: 5000 });
       // the thread comes back by ‹ and settles (its kept scroll, the list's first draw): a click

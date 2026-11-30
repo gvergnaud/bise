@@ -81,7 +81,7 @@ describe('an agent line hovered: the pin never covers its PR', () => {
     const sends = vi.spyOn(s, 'command');
     const v = render(
       <StoreProvider store={s}>
-        <OuterAgents live={kinds.map((k) => line(k.name, k.o))} agents={kinds.map((k) => pa(k.name, k.wt))} cards={[]} at={null}
+        <OuterAgents live={kinds.map((k) => line(k.name, k.o))} agents={kinds.map((k) => pa(k.name, k.wt))} cards={[]}
           here={{ project: null, agent: null }} now={0} onOpen={onOpen} onOpenPr={onOpenPr} bims={null} />
       </StoreProvider>,
     );

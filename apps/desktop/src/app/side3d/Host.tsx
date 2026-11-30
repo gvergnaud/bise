@@ -427,9 +427,8 @@ function Side({ project, scope, home, world, at: coinsAt, right, outerW, room }:
   }, [open]);
   const maxH = fit.maxH ?? CARD_MAX;
   const here = route.screen === 'thread' ? { project: route.project, agent: route.agent } : { project: null, agent: null };
-  // the tile follows the open thread's bim; an ask opened in place in the card wins while it is open (designer m_47300)
-  const [askOpen, setAskOpen] = useState<{ readonly project: string; readonly agent: string } | null>(null);
-  const tileFollow = followOf(askOpen === null ? route : { screen: 'thread', ...askOpen }, project, ownLive);
+  // the tile follows the open thread's bim
+  const tileFollow = followOf(route, project, ownLive);
   const at = answerFrom(here, home);
   // a row opens its agent in its own project (bise's own lists every project's)
   const openAgentIn = (p: string) => (agent: string) => {
@@ -617,7 +616,7 @@ function Side({ project, scope, home, world, at: coinsAt, right, outerW, room }:
         }} {...(tile.hidden ? { onCube: () => {
           outerWorld.hide(false);
         } } : {})}>
-          <OuterAgents live={ov.live} agents={ov.agents} cards={ov.cards} at={at} here={here} now={now} groupOf={groupOf} onOpen={openRow} onOpenPr={openPr} bims={tile.hidden ? null : project} onAsk={setAskOpen} />
+          <OuterAgents live={ov.live} agents={ov.agents} cards={ov.cards} here={here} now={now} groupOf={groupOf} onOpen={openRow} onOpenPr={openPr} bims={tile.hidden ? null : project} />
         </OuterSection>
         <OuterTasks all={works} scope={scope} now={now} groupOf={groupOf} />
         <OuterList id="artifacts" name={bubbleName('artifacts')} count={String(artifacts.length)} onAll={() => {

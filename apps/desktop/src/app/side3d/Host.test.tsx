@@ -650,22 +650,23 @@ describe('the outer card (page outer-side v2, his pick)', () => {
     expect(rows).toEqual([`app.outer.agents.${ACME}.main`, `app.outer.agents.${ACME}.perf`, `app.outer.agents.${ACME}.docs`]);
     expect(v.getByTestId(`app.outer.agents.${ACME}.perf`).hasAttribute('data-asks')).toBe(true);
     expect(v.getByTestId(`app.outer.agents.${ACME}.perf.age`)).toBeTruthy();
-    // at rest the line never grows: no question under it until a click
-    expect(v.queryByTestId(`app.outer.agents.${ACME}.perf.ask`)).toBeNull();
     expect(v.getByTestId('app.outer.agents.loud').textContent).toContain(side.head_waits({ n: 1 }));
     expect(v.getByTestId('app.outer.artifacts')).toBeTruthy();
     // nothing scheduled, no process: no section (outer-empty.test.tsx)
     for (const s of ['scheduled', 'processes']) expect(v.queryByTestId(`app.outer.${s}`)).toBeNull();
   });
 
-  it('a click on an asking line opens its ask in place, its options one click; on another line it opens that thread', () => {
-    const { v, does, router } = side3d(1440);
-    fireEvent.click(v.getByTestId(`app.outer.agents.${ACME}.perf`).querySelector('[data-row]') as HTMLElement);
-    expect(v.getByTestId(`app.outer.agents.${ACME}.perf.ask`).textContent).toContain('run rm -rf target?');
-    fireEvent.click(v.getByTestId(`app.outer.agents.${ACME}.perf.opt.1`));
-    expect(does).toHaveBeenCalledWith(expect.objectContaining({ i: 'pick', project: ACME, card: 7, n: 1 }));
+  it('a click on a line opens its thread, an asking one\'s too: its question never opens under it (his m_68202)', () => {
+    const { v, router } = side3d(1440);
     fireEvent.click(v.getByTestId(`app.outer.agents.${ACME}.docs`).querySelector('[data-row]') as HTMLElement);
     expect(router.get()).toMatchObject({ screen: 'thread', project: ACME, agent: 'docs' });
+    const perf = v.getByTestId(`app.outer.agents.${ACME}.perf`);
+    fireEvent.click(perf.querySelector('[data-row]') as HTMLElement);
+    expect(router.get()).toMatchObject({ screen: 'thread', project: ACME, agent: 'perf' });
+    expect(perf.textContent).not.toContain('run rm -rf target?');
+    // it still says it waits on him: the ask's tint and the wait's age
+    expect(perf.hasAttribute('data-asks')).toBe(true);
+    expect(v.getByTestId(`app.outer.agents.${ACME}.perf.age`)).toBeTruthy();
   });
 
   it('a panel open gives way: the card goes, the coins come back between the thread and the panel', () => {
@@ -887,30 +888,6 @@ describe('the bims\' tile over the outer card (page outer-world v2, his pick #79
       router.go({ screen: 'thread', project: ACME, agent: 'main' });
     });
     expect(office.follow.at(-1)).toBe('main');
-  });
-
-  it('an ask opened in place in the card: the tile looks at its bim while it is open, then back to the thread\'s (designer m_47300)', () => {
-    tall(900);
-    const { v, router } = side3d(1440);
-    act(() => {
-      router.go({ screen: 'thread', project: ACME, agent: 'docs' });
-    });
-    const perf = v.getByTestId(`app.outer.agents.${ACME}.perf`).querySelector<HTMLElement>('[data-row]');
-    if (perf === null) throw new Error('no perf row');
-    fireEvent.click(perf);
-    expect(v.getByTestId(`app.outer.agents.${ACME}.perf.ask`)).toBeTruthy();
-    expect(office.follow.at(-1)).toBe('perf');
-    expect(router.get()).toEqual({ screen: 'thread', project: ACME, agent: 'docs' });
-    fireEvent.click(perf);
-    expect(office.follow.at(-1)).toBe('docs');
-    // esc folds it too (app/escape.ts row 4, designer m_47321): the focus back on its row, the route stays
-    fireEvent.click(perf);
-    expect(office.follow.at(-1)).toBe('perf');
-    fireEvent.keyDown(window, { key: 'Escape', code: 'Escape' });
-    expect(v.queryByTestId(`app.outer.agents.${ACME}.perf.ask`)).toBeNull();
-    expect(document.activeElement).toBe(perf);
-    expect(office.follow.at(-1)).toBe('docs');
-    expect(router.get()).toEqual({ screen: 'thread', project: ACME, agent: 'docs' });
   });
 
   it('a bim hovered tints its row in the card, a row hovered lights its bim (bims/focus, his m_47261)', () => {

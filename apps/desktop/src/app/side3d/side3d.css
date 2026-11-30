@@ -1597,40 +1597,6 @@
   min-width: 0;
   margin-left: calc(var(--s-2) * -1);
 }
-/* an ask opened in place: its question t-12 text-2, its options (the float's buttons), 'answer…' */
-/* an ask opened in place: the row and its block one tinted piece (the row r8 on top, the block r8
-   below, no gap); the question t-13 ink on the name's column; options on the surface, 24 high */
-.s3-orow[data-open] {
-  /* it waits on him: the selection's tint, apart from the hover's and the thread in view's grey (designer m_46323) */
-  background: var(--c-selection);
-}
-/* a tinted row right above keeps 2 apart, never one grey block */
-.s3-orow[data-here] + .s3-orow[data-open] {
-  margin-top: calc(var(--s-1) / 2);
-}
-.s3-orow[data-open] .s3-orow-open:hover {
-  background: transparent;
-}
-.s3-orow-ask {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-2);
-  padding: 0 var(--s-3) var(--s-2) calc(var(--s-3) + var(--s-4) + var(--s-2) + var(--s-5) + var(--s-2));
-}
-.s3-orow-q {
-  font: 400 var(--f-ui);
-  color: var(--c-text);
-}
-.s3-orow-acts .s3-say-btn {
-  background: var(--c-surface);
-  box-shadow: inset 0 0 0 1px var(--c-line);
-}
-.s3-orow-acts {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--s-2);
-}
 .s3-omore {
   margin: 0 var(--s-1);
   padding: 0 var(--s-3);

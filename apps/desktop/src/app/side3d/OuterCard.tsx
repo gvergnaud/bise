@@ -7,31 +7,26 @@
 // its head at 20, its name and its ψ right after it when it has its own worktree (its tip names
 // the worktree and its branch; never under the hover pin, designer m_55493), then right-aligned
 // its age while it works or asks and its PR; idle and done step back. A row of the tile's project and its bim light each other (bims/focus,
-// his m_47261): the row hovered rings its bim, the bim hovered gives its row the hover tint. A click opens its thread; an ask's click opens it in place,
-// its options and 'answer…' / 'write to perf…' under it. The other sections keep the floats' rows
+// his m_47261): the row hovered rings its bim, the bim hovered gives its row the hover tint. A click opens its thread, an asking
+// one's too (his m_68202: its question waits in the inbox and its thread). The other sections keep the floats' rows
 // (FlyoutLists). Each section shows its first rows (Agents 10, the others 5), then '+ N more' adds
 // 50 (outerrows.ts); one with nothing is not drawn (Agents always has main). The card scrolls as a whole, a 16 fade at
 // the edge that has more, macOS's overlay scrollbar. Owner: nm-side.
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { bimsLit, useBimsLit } from '@/bims/focus';
 import { flushSync } from 'react-dom';
 import type { Agent, Card } from '@/proto';
 import { AppIcon, Press, tipAttrs } from '@/ds';
 import { sortCards } from '@/inbox/order';
-import { useProjects, useStore } from '@/store';
+import { useProjects } from '@/store';
 import { worktreeName } from '@/running/model';
-import type { AnswerAt } from '@/store/answered';
 import { side } from '@/proto/words_side.gen';
 import { panel } from '@/proto/words_panel.gen';
 import { waitLen } from '@/thread/wake';
 import { AgentSign } from '../Marks';
-import { askInbox } from '../inboxAsk';
-import { useEscLayer } from '../escape';
 import { useEntityMenu } from '../menus/use';
 import { roleWords, type BarRow, type ProjAgent } from '../barrows';
 import { ThingPic } from './Bubbles';
-import { OptButton } from './FlyoutAgents';
-import { askButtons, pickIntent } from './model';
 import { bubbleThing, type BubbleId } from './objects';
 import { groupParts } from './lists';
 import { useCalm } from './useCalm';
@@ -45,9 +40,6 @@ import { canLess, FIRST_AGENTS, FIRST_ROWS, headLift, moreOf, useShown } from '.
 
 /** an agent's head in the card, css px */
 export const OUTER_HEAD_PX = 20;
-
-/** the composer's field, where 'answer…' puts his words */
-const COMPOSER_FIELD = '[data-testid="composer.field"]';
 
 /** A section's head: its 3D object, its name, its count (and what waits on him, in the accent), 'all ›'. */
 export function OuterHead({ id, name, count, loud, onAll, onCube }: { id: SectionId; name: string; count: string; loud?: string; onAll: () => void; onCube?: () => void }) {
@@ -74,7 +66,6 @@ export interface OuterAgentsProps {
   readonly live: readonly BarRow[];
   readonly agents: readonly ProjAgent[];
   readonly cards: readonly Card[];
-  readonly at: AnswerAt | null;
   /** the thread in view: its row is tinted */
   readonly here: { readonly project: string | null; readonly agent: string | null };
   readonly now: number;
@@ -83,8 +74,6 @@ export interface OuterAgentsProps {
   readonly onOpenPr: (r: BarRow, e?: MouseEvent) => void;
   /** the project whose office the tile shows (its rows and its bims light each other, bims/focus); null: no tile */
   readonly bims: string | null;
-  /** an ask opened in place (its agent) or closed (null): the tile looks at that bim while it is open (designer m_47300); keep it stable */
-  readonly onAsk?: (ask: { readonly project: string; readonly agent: string } | null) => void;
 }
 
 /**
@@ -120,29 +109,12 @@ export function outerRows(live: readonly BarRow[], agents: readonly ProjAgent[],
 export const repoName = (path: string): string => path.split('/').filter((x) => x !== '').pop() ?? '';
 
 /** AGENTS in the card: its first 10 lines, then '+ N more' adds 50. */
-export function OuterAgents({ live, agents, cards, at, here, now, groupOf, onOpen, onOpenPr, bims, onAsk }: OuterAgentsProps) {
+export function OuterAgents({ live, agents, cards, here, now, groupOf, onOpen, onOpenPr, bims }: OuterAgentsProps) {
   const projects = useProjects();
   const rows = outerRows(live, agents, (p) => repoName(projects.find((x) => x.project === p)?.path ?? ''));
   const pins = usePins('agent');
   const byKey = new Map(agents.map((x) => [`${x.project}/${x.a.name}`, x.a]));
-  const [open, setOpen] = useState<string | null>(null);
-  const asked = open === null ? undefined : rows.find((x) => x.r.key === open)?.r;
-  const askProject = asked?.project ?? null;
-  const askAgent = asked?.agent ?? null;
-  useEffect(() => {
-    if (onAsk === undefined) return;
-    onAsk(askProject === null || askAgent === null ? null : { project: askProject, agent: askAgent });
-    return () => {
-      onAsk(null);
-    };
-  }, [askProject, askAgent, onAsk]);
-  // esc folds an ask open in place (app/escape.ts row 4, designer m_47321), the focus back on its row
   const box = useRef<HTMLDivElement>(null);
-  const fold = useCallback(() => {
-    box.current?.querySelector<HTMLElement>('.s3-orow[data-open] [data-row]')?.focus();
-    setOpen(null);
-  }, []);
-  useEscLayer('ask', open !== null, fold);
   const { shown, more, less } = useShown(FIRST_AGENTS);
   // the row <-> bim link (bims/focus): a bim hovered tints its row; a row hovered lights its bim
   const lit = useBimsLit();
@@ -159,16 +131,14 @@ export function OuterAgents({ live, agents, cards, at, here, now, groupOf, onOpe
         const a = byKey.get(`${r.project}/${r.agent ?? ''}`);
         const card = sortCards(cards.filter((c) => c.agent === r.agent && c.project === r.project))[0];
         return (
-          <AgentLine key={r.key} r={r} pr={pr} wt={wt} job={a === undefined ? r.sub : jobOf(a)} card={card} at={at} now={now}
-            here={here.project === r.project && here.agent === r.agent} group={groupOf?.(r.project)} open={open === r.key}
+          <AgentLine key={r.key} r={r} pr={pr} wt={wt} job={a === undefined ? r.sub : jobOf(a)} card={card} now={now}
+            here={here.project === r.project && here.agent === r.agent} group={groupOf?.(r.project)}
             pinned={r.agent !== undefined && pinnedIn(pins, r.project, r.agent)}
             lit={linked(r) && r.agent === litBim}
             onLit={linked(r) ? (on) => {
               bimsLit.set(on ? { name: r.agent ?? '', from: 'row' } : null, 'row');
             } : undefined}
-            onToggle={() => {
-              setOpen((o) => (o === r.key ? null : r.key));
-            }} onOpen={onOpen} onOpenPr={onOpenPr} />
+            onOpen={onOpen} onOpenPr={onOpenPr} />
         );
       })}
       <MoreRow id="agents" first={FIRST_AGENTS} shown={shown} total={rows.length} onMore={more} onLess={less} />
@@ -219,14 +189,11 @@ interface LineProps {
   readonly wt: string | null;
   readonly job: string;
   readonly card: Card | undefined;
-  readonly at: AnswerAt | null;
   readonly now: number;
   readonly here: boolean;
   readonly group: string | undefined;
   /** he pinned it (pins.ts): the pin mark at rest, 'Unpin' on hover */
   readonly pinned: boolean;
-  readonly open: boolean;
-  readonly onToggle: () => void;
   readonly onOpen: (r: BarRow) => void;
   readonly onOpenPr: (r: BarRow, e?: MouseEvent) => void;
   /** its bim is hovered in the tile: the rows' hover tint */
@@ -246,9 +213,8 @@ export function lineTip(r: Pick<BarRow, 'name' | 'main'>, job: string): string {
   return r.main === true ? `${r.name} · ${panel.role_lead}` : r.name;
 }
 
-/** One agent's line: mark · head · name · ψ, then the end's column: pin mark · PR · age; an ask opens in place under it. */
-function AgentLine({ r, pr, wt, job, card, at, now, here, group, pinned, open, onToggle, onOpen, onOpenPr, lit, onLit }: LineProps) {
-  const store = useStore();
+/** One agent's line: mark · head · name · ψ, then the end's column: pin mark · PR · age; a click opens its thread, an asking one's too. */
+function AgentLine({ r, pr, wt, job, card, now, here, group, pinned, onOpen, onOpenPr, lit, onLit }: LineProps) {
   const menu = useEntityMenu({ kind: 'agent', project: r.project, agent: r.agent ?? '' });
   const st = r.state;
   const asks = card !== undefined;
@@ -256,10 +222,9 @@ function AgentLine({ r, pr, wt, job, card, at, now, here, group, pinned, open, o
   const g = groupParts(group, r.name);
   const key = r.glyph.startsWith('⌥') ? r.glyph : null;
   const age = asks ? waitLen(now - card.since_ms) : st?.tone === 'work' ? (r.time ?? '') : '';
-  const b = card === undefined ? null : askButtons(card);
   const pinnable = r.main !== true && r.agent !== undefined;
   return (
-    <div className="s3-orow" data-asks={asks || undefined} data-here={here || undefined} data-back={st?.back === true || undefined} data-open={open || undefined}
+    <div className="s3-orow" data-asks={asks || undefined} data-here={here || undefined} data-back={st?.back === true || undefined}
       data-lit={lit || undefined} data-calm={r.key} onContextMenu={menu.onContextMenu} data-testid={id}
       onPointerEnter={onLit && (() => {
         onLit(true);
@@ -267,9 +232,8 @@ function AgentLine({ r, pr, wt, job, card, at, now, here, group, pinned, open, o
       onPointerLeave={onLit && (() => {
         onLit(false);
       })}>
-      <Press look="s3-orow-open" aria-label={r.title} aria-expanded={asks ? open : undefined} {...tipAttrs(r.why ?? lineTip(r, job), undefined, 'left')} onClick={() => {
-        if (asks) onToggle();
-        else onOpen(r);
+      <Press look="s3-orow-open" aria-label={r.title} {...tipAttrs(r.why ?? lineTip(r, job), undefined, 'left')} onClick={() => {
+        onOpen(r);
       }} data-row="">
         <span className="s3-orow-mark" data-tone={st?.tone} data-testid={`${id}.mark`}>
           {key !== null ? <span className="s3-orow-key">{key}</span> : <Mark g={st?.g ?? ''} id={id} />}
@@ -294,24 +258,6 @@ function AgentLine({ r, pr, wt, job, card, at, now, here, group, pinned, open, o
       </Press>
       {/* the hover pin over the line's last thing when nothing there takes a click (side3d.css .s3-pin); main leads anyway, never pinned here */}
       {pinnable && <PinButton pin={{ kind: 'agent', project: r.project, id: r.agent ?? '', on: pinned }} look="s3-pin s3-opin" testId={`${id}.pin`} />}
-      {open && card !== undefined && b !== null && (
-        <div className="s3-orow-ask" data-testid={`${id}.ask`}>
-          <span className="s3-orow-q">{card.question}</span>
-          <span className="s3-orow-acts">
-            {b.opts.map((o) => (
-              <OptButton key={o.n} label={o.label} onPick={() => store.do(pickIntent(card, o.n, at))} testId={`${id}.opt.${String(o.n)}`} />
-            ))}
-            <Press look="s3-arow-answer" onClick={() => {
-              askInbox({ project: card.project, card: card.id });
-              requestAnimationFrame(() => {
-                document.querySelector<HTMLElement>(COMPOSER_FIELD)?.focus();
-              });
-            }} data-testid={`${id}.answer`}>
-              {card.approval === true ? side.write_to({ agent: r.name }) : side.answer}
-            </Press>
-          </span>
-        </div>
-      )}
     </div>
   );
 }
