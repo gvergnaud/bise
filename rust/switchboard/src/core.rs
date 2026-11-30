@@ -1574,8 +1574,7 @@ impl Hub {
 
     /// pr-news' decisions, carried out: a message from `github` (sb-core's
     /// `forge`, a pseudo sender like a peer), a `pr` record in main's
-    /// feed, a question card for the user
-    /// (`forge_card`: its answer goes to the agent), a journal line.
+    /// feed, a journal line.
     fn news_out(&mut self, fx: &mut Fx, env: &mut dyn Env, outs: Vec<crate::forge::news::Out>) {
         use crate::forge::news::Out;
         for o in outs {
@@ -1583,9 +1582,6 @@ impl Hub {
                 Out::Tell { to, text } => self.core(fx, env, None, In::Forge(ci::Forge { to, text })),
                 Out::Line { tone, number, url, text } => {
                     fx.push(feed(MAIN, Feed::Pr(feed_rec::Pr { v: 1, state: tone.state().into(), number, url, text })))
-                }
-                Out::Card { agent, text } => {
-                    self.core(fx, env, None, In::ForgeCard(ci::ForgeCard { agent, text }))
                 }
                 Out::Journal(j) => fx.push(Effect::Journal(j)),
             }

@@ -397,8 +397,8 @@ config, so a brief no longer has to.
   ask when they haven't said. Read-only tasks: no branch.
   You never merge; the user does (the inbox asks them when a PR is
   approved with checks passing). GitHub's news about a PR go to the
-  agent that owns it; you get a copy: escalate only product calls and
-  checks still failing after 2 tries."
+  agent that owns it; you get a copy: escalate only product calls.
+  Failing checks stay its agent's, who tells you when it gives up."
 - Trunk flow: "This repo ships straight to `main`, through `sb land`. A
   long feature: a branch, then the user approves the land."
 - Both: "use `--worktree` ONLY when the user explicitly asks" goes

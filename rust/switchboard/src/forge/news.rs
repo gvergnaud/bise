@@ -5,10 +5,9 @@
 //!   from `github`, a pseudo sender like a peer), quoted, only from
 //!   authors with write access or the repo's trusted bots; the others are
 //!   counted, never quoted (a public repo: anyone can comment);
-//! - failing checks go there too, with the log's tail; after two tries on
-//!   the same check (two new heads that still fail it), the third failure
-//!   is the user's: a question card (main reads it, the answer goes to
-//!   the agent);
+//! - failing checks go there too, with the log's tail, each new failing
+//!   head (a try) with no limit: the agent handles it case by case and,
+//!   when it gives up, tells main; never a card for the user;
 //! - main's feed gets one line per event: opened, changes asked (and who
 //!   is on it), checks fail, back in review, merged, closed.
 //!
@@ -31,10 +30,6 @@ pub fn head_moved(from: &PrSnapshot, to: &PrSnapshot) -> bool {
 
 /// The pseudo sender of GitHub's news (reserved: no agent takes it).
 pub const GITHUB: &str = "github";
-
-/// How many failing heads of one check an agent gets before the user is
-/// asked (pr-design §6.1: "after 2 tries on the same check").
-pub const CI_TRIES: usize = 2;
 
 /// A quoted body is cut here (the link has the rest).
 const QUOTE_MAX: usize = 1500;
@@ -69,9 +64,6 @@ pub enum Out {
     Tell { to: String, text: String },
     /// A line in main's feed: `↑ #412 <text>` (the number a link).
     Line { tone: Tone, number: u64, url: String, text: String },
-    /// A question card in the user's inbox about `agent` (its answer goes
-    /// to the agent; main reads it).
-    Card { agent: String, text: String },
     /// A hub-owned journal line (read back by [`News::read_journal`]).
     Journal(Value),
 }
@@ -116,8 +108,6 @@ pub struct News {
     read: BTreeMap<String, Read>,
     /// place -> check -> the heads it failed on (the tries).
     tries: BTreeMap<String, BTreeMap<String, Vec<String>>>,
-    /// place -> the checks the user was asked about (once each).
-    asked: BTreeMap<String, BTreeSet<String>>,
     /// place -> the agent that last ran `sb land` there.
     landers: BTreeMap<String, String>,
     /// place -> the heads already said "back in review" for.
@@ -211,7 +201,6 @@ impl News {
     pub fn retain(&mut self, live: &BTreeSet<&str>) {
         self.read.retain(|k, _| live.contains(k.as_str()));
         self.tries.retain(|k, _| live.contains(k.as_str()));
-        self.asked.retain(|k, _| live.contains(k.as_str()));
         self.landers.retain(|k, _| live.contains(k.as_str()));
         self.back.retain(|k, _| live.contains(k.as_str()));
     }
@@ -243,7 +232,6 @@ impl News {
                 let mut out = Vec::new();
                 if to.checks == Checks::Pass {
                     self.tries.remove(place);
-                    self.asked.remove(place);
                 }
                 if to.review == Review::ChangesRequested && from.review != Review::ChangesRequested {
                     out.push(line(Tone::Plain, to, format!("changes asked · {}", on_it(self))));
@@ -303,10 +291,10 @@ impl News {
     }
 
     /// The failing checks of `pr`'s head: each one new on this head is a
-    /// try; up to [`CI_TRIES`] the owner gets it (with the log's tail),
-    /// past them the user is asked, once per check until it passes.
+    /// try, and every try goes to the owner (with the log's tail). No
+    /// limit and no card for the user: the agent handles it case by case
+    /// and tells main when it gives up.
     fn failing(&mut self, at: &At, pr: &PrSnapshot, failed: &[FailedCheck], owner: Option<&str>, to: &str) -> Vec<Out> {
-        let mut out = Vec::new();
         let tries = self.tries.entry(at.place.into()).or_default();
         let mut new: Vec<(&FailedCheck, usize)> = Vec::new();
         for c in failed {
@@ -318,48 +306,14 @@ impl News {
             new.push((c, heads.len()));
         }
         if new.is_empty() {
-            return out;
+            return Vec::new();
         }
-        let asked = self.asked.entry(at.place.into()).or_default();
-        let (over, under): (Vec<_>, Vec<_>) = new.into_iter().partition(|(_, n)| *n > CI_TRIES);
-        let names = |xs: &[(&FailedCheck, usize)]| xs.iter().map(|(c, _)| c.name.as_str()).collect::<Vec<_>>().join(", ");
-        let line = |text: String| Out::Line { tone: Tone::Red, number: pr.number, url: pr.url.clone(), text };
+        let names = new.iter().map(|(c, _)| c.name.as_str()).collect::<Vec<_>>().join(", ");
         let who = owner.map(|a| format!("{} is on it", a)).unwrap_or_else(|| "no agent on it: main picks".into());
-        if !under.is_empty() {
-            out.push(Out::Tell { to: to.into(), text: checks_text(at, pr, &under, owner.is_none()) });
-            out.push(line(format!("checks fail: {} · {}", names(&under), who)));
-        }
-        let over: Vec<_> = over.into_iter().filter(|(c, _)| asked.insert(c.name.clone())).collect();
-        if !over.is_empty() {
-            let n = names(&over);
-            let agent = owner.unwrap_or(crate::model::MAIN).to_string();
-            out.push(line(format!("checks still fail: {} after {} tries · you're asked", n, CI_TRIES)));
-            out.push(Out::Card {
-                agent: agent.clone(),
-                text: format!(
-                    "#{} ({}): {} still {} after {} fixes by {}. what should it do? (keep trying, skip it, or you look)",
-                    pr.number,
-                    pr.branch,
-                    n,
-                    if over.len() == 1 { "fails" } else { "fail" },
-                    CI_TRIES,
-                    agent
-                ),
-            });
-            out.push(Out::Tell {
-                to: to.into(),
-                text: format!(
-                    "#{} ({}): {} failed again on {} after {} tries. The user is asked (inbox): don't push for it until the answer comes.\n{}",
-                    pr.number,
-                    at.branch,
-                    n,
-                    short(&pr.head_oid),
-                    CI_TRIES,
-                    pr.url
-                ),
-            });
-        }
-        out
+        vec![
+            Out::Tell { to: to.into(), text: checks_text(at, pr, &new, owner.is_none()) },
+            Out::Line { tone: Tone::Red, number: pr.number, url: pr.url.clone(), text: format!("checks fail: {} · {}", names, who) },
+        ]
     }
 }
 
@@ -407,13 +361,7 @@ pub fn checks_text(at: &At, pr: &PrSnapshot, failed: &[(&FailedCheck, usize)], o
     let mut parts = vec![opening(at, pr, orphan)];
     let names = failed.iter().map(|(c, _)| c.name.as_str()).collect::<Vec<_>>().join(", ");
     let tries = failed.iter().map(|(_, n)| *n).max().unwrap_or(1);
-    parts.push(format!(
-        "Checks fail on {}: {} (try {} of {}).",
-        short(&pr.head_oid),
-        names,
-        tries,
-        CI_TRIES
-    ));
+    parts.push(format!("Checks fail on {}: {} (try {}).", short(&pr.head_oid), names, tries));
     for (c, _) in failed {
         let mut s = format!("{} {}", c.name, c.url).trim_end().to_string();
         if !c.tail.trim().is_empty() {
@@ -422,7 +370,7 @@ pub fn checks_text(at: &At, pr: &PrSnapshot, failed: &[(&FailedCheck, usize)], o
         parts.push(s);
     }
     parts.push(
-        "Fix it, push your branch, and report in one line. Not your change's fault (a flaky or broken check): say so to main instead of pushing."
+        "Fix it, push your branch, and report in one line. Not your change's fault (a flaky or broken check): say so to main instead of pushing. Try your best; if you give up, tell main (`sb send main` or `sb report failed`), never `sb report blocked` (that opens a card for the user)."
             .into(),
     );
     parts.join("\n\n")

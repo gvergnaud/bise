@@ -2378,8 +2378,8 @@ def answer.q(-o: S.St, m: Maybe<&2, S.Msg>, +cx: X.Cx<o>, +c: S.Card, +text: Str
     case Some{+q}:
       answer.q.sent(o, send(o, cx, answer.snd(S.Msg.from(q), text, Some{S.Msg.id(q)}, parts)), c, S.Msg.from(q), text, parts, via)
     case None{}:
-      # pr-news: a card the hub opened about an agent (checks that still
-      # fail after two tries): the answer goes to that agent, main reads it
+      # a card the hub opened about an agent, asked by no message: the
+      # answer goes to that agent, main reads it
       +ag = S.Card.agent(c)
       LZ.pick(X.Cx<o>, Bool.not(String.eq(ag, M.MAIN())) && Maybe.is_some(&2, String, M.resolve(st(o, cx), ag)),
         u => answer.q.sent(o, send(o, cx, answer.snd(ag, text, None{}, parts)), c, ag, text, parts, via),
@@ -5397,8 +5397,6 @@ def dispatch(-o: S.St, +cx: X.Cx<o>, +i: GI.In) -> X.Cx<o>:
       fst(o, send(o, cx, msg(M.GITHUB(), to, text, False{}, None{}, False{}, False{})))
     case GI.IPageCard{+agents, +kind, +text, +key, +about}:
       page_card(o, cx, agents, kind, text, about)
-    case GI.IForgeCard{+agent, +text}:
-      open_card(o, cx, "question", agent, text, None{})
     case GI.ICardOpen{+kind, +agent, +text, +place, +pr}:
       hub_card(o, cx, kind, agent, text, place, pr)
     case GI.IHubMsg{+to, +text}:

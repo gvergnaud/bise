@@ -154,7 +154,7 @@ fn no_owner_the_news_goes_to_main() {
 }
 
 #[test]
-fn failing_checks_two_tries_then_the_user() {
+fn failing_checks_every_try_goes_to_the_agent_never_a_card() {
     let a = agents(&["dark-mode"]);
     let mut n = News::default();
     let red = |h: &str| pr(h, Review::None, Checks::Fail { failing: vec!["e2e".into()] });
@@ -163,27 +163,35 @@ fn failing_checks_two_tries_then_the_user() {
     let out = n.activity(&at(&a), &red("aaaaaaa1"), &act, &[]);
     let t = tells(&out);
     assert_eq!(t.len(), 1);
-    assert!(t[0].1.contains("Checks fail on aaaaaaa: e2e (try 1 of 2)."));
+    assert!(t[0].1.contains("Checks fail on aaaaaaa: e2e (try 1)."));
+    assert!(t[0].1.contains("if you give up, tell main"));
     assert!(t[0].1.contains("e2e https://ci/e2e\nthe log's last lines:\n```\nline 1\nassert failed\n```"));
     assert_eq!(lines(&out), ["failing #412 checks fail: e2e · dark-mode is on it"]);
     // the same head again (a comment moved updatedAt): nothing new
     assert!(n.activity(&at(&a), &red("aaaaaaa1"), &act, &[]).is_empty());
     // try 2
     let t = tells(&n.activity(&at(&a), &red("bbbbbbb2"), &act, &[]));
-    assert!(t[0].1.contains("(try 2 of 2)"));
-    // a third head still failing: the user is asked, once
-    let out = n.activity(&at(&a), &red("ccccccc3"), &act, &[]);
-    assert_eq!(lines(&out), ["failing #412 checks still fail: e2e after 2 tries · you're asked"]);
-    assert!(out.iter().any(|o| matches!(o, Out::Card { agent, text } if agent == "dark-mode" && text.starts_with("#412 (sb/dark-mode): e2e still fails after 2 fixes by dark-mode."))));
-    assert!(tells(&out)[0].1.contains("don't push for it until the answer comes"));
-    let out = n.activity(&at(&a), &red("ddddddd4"), &act, &[]);
-    assert!(!out.iter().any(|o| matches!(o, Out::Card { .. })), "asked once");
+    assert!(t[0].1.contains("(try 2)."));
+    // a third and fourth head still failing: the agent gets each one, as
+    // the first, and main's line says it is on it; never a question for
+    // the user (his word: the agent figures it out, tells main if it
+    // gives up)
+    for (head, k) in [("ccccccc3", 3), ("ddddddd4", 4)] {
+        let out = n.activity(&at(&a), &red(head), &act, &[]);
+        let t = tells(&out);
+        assert_eq!(t.len(), 1, "{out:?}");
+        assert_eq!(t[0].0, "dark-mode");
+        assert!(t[0].1.contains(&format!("e2e (try {k}).")), "{}", t[0].1);
+        assert!(!t[0].1.contains("user is asked"), "{}", t[0].1);
+        assert_eq!(lines(&out), ["failing #412 checks fail: e2e · dark-mode is on it"]);
+        assert_eq!(out.len(), 2, "a message and a line, nothing for the user: {out:?}");
+    }
     // green again: the tries start over
     let from = red("ddddddd4");
     let to = pr("eeeeeee5", Review::None, Checks::Pass);
     n.event(&PrEvent::Changed { place: "wt:dark-mode".into(), from, to }, Some(&at(&a)), false);
     let t = tells(&n.activity(&at(&a), &red("fffffff6"), &act, &[]));
-    assert!(t[0].1.contains("(try 1 of 2)"));
+    assert!(t[0].1.contains("(try 1)."));
 }
 
 #[test]

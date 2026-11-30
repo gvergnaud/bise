@@ -237,12 +237,6 @@ law in_forge_bare:
 def in_forge_bare():
   {==}
 
-law in_forge_card_bare:
-  {IN.of(J.obj([J.kv("t", J.JStr{"forge_card"})])) == IN.IForgeCard{"", ""} : IN.In}
-
-def in_forge_card_bare():
-  {==}
-
 law in_card_open_bare:
   {IN.of(J.obj([J.kv("t", J.JStr{"card_open"})])) == IN.ICardOpen{"", "", "", None{}, None{}} : IN.In}
 
@@ -790,14 +784,6 @@ law in_IForge_round:
   {IN.of(IN.json(IN.IForge{to, text})) == IN.IForge{to, text} : IN.In}
 
 def in_IForge_round(to, text):
-  {==}
-
-law in_IForgeCard_round:
-  for agent: String
-  for text: String
-  {IN.of(IN.json(IN.IForgeCard{agent, text})) == IN.IForgeCard{agent, text} : IN.In}
-
-def in_IForgeCard_round(agent, text):
   {==}
 
 law in_ICardOpen_round:

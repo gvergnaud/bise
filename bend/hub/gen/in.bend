@@ -82,8 +82,6 @@ type In is Data:
   IViewContext{agent: String, call: String, text: String, part: J.Json}
   # forge
   IForge{to: String, text: String}
-  # forge_card
-  IForgeCard{agent: String, text: String}
   # card_open
   ICardOpen{kind: String, agent: String, text: String, place: Maybe<&2, String>, pr: Maybe<&2, Nat>}
   # hub_msg
@@ -260,9 +258,6 @@ def IViewContext.of(+i: J.Json) -> In:
 
 def IForge.of(+i: J.Json) -> In:
   IForge{K.get_s(i, "to"), K.get_s(i, "text")}
-
-def IForgeCard.of(+i: J.Json) -> In:
-  IForgeCard{K.get_s(i, "agent"), K.get_s(i, "text")}
 
 def ICardOpen.of(+i: J.Json) -> In:
   ICardOpen{K.get_s(i, "kind"), K.get_s(i, "agent"), K.get_s(i, "text"), K.opt_s(J.get(i, "place")), K.opt_n(J.get(i, "pr"))}
@@ -498,6 +493,15 @@ def of.t17(c: Cmp, +t: String, +i: J.Json) -> In:
     case GT{}:
       INone{}
 
+def of.t19(c: Cmp, +t: String, +i: J.Json) -> In:
+  match c:
+    case LT{}:
+      INone{}
+    case EQ{}:
+      IFollow.of(i)
+    case GT{}:
+      INone{}
+
 def of.t18(c: Cmp, +t: String, +i: J.Json) -> In:
   match c:
     case LT{}:
@@ -505,36 +509,18 @@ def of.t18(c: Cmp, +t: String, +i: J.Json) -> In:
     case EQ{}:
       IFocus.of(i)
     case GT{}:
-      INone{}
+      of.t19(String.order(t, "follow"), t, i)
 
-def of.t20(c: Cmp, +t: String, +i: J.Json) -> In:
+def of.t21(c: Cmp, +t: String, +i: J.Json) -> In:
   match c:
     case LT{}:
       INone{}
     case EQ{}:
-      IForceRun.of(i)
+      IForge.of(i)
     case GT{}:
       INone{}
 
-def of.t19(c: Cmp, +t: String, +i: J.Json) -> In:
-  match c:
-    case LT{}:
-      of.t18(String.order(t, "focus"), t, i)
-    case EQ{}:
-      IFollow.of(i)
-    case GT{}:
-      of.t20(String.order(t, "force_run"), t, i)
-
-def of.t22(c: Cmp, +t: String, +i: J.Json) -> In:
-  match c:
-    case LT{}:
-      INone{}
-    case EQ{}:
-      IForgeCard.of(i)
-    case GT{}:
-      INone{}
-
-def of.t24(c: Cmp, +t: String, +i: J.Json) -> In:
+def of.t23(c: Cmp, +t: String, +i: J.Json) -> In:
   match c:
     case LT{}:
       INone{}
@@ -543,25 +529,25 @@ def of.t24(c: Cmp, +t: String, +i: J.Json) -> In:
     case GT{}:
       INone{}
 
-def of.t23(c: Cmp, +t: String, +i: J.Json) -> In:
+def of.t22(c: Cmp, +t: String, +i: J.Json) -> In:
   match c:
     case LT{}:
-      of.t22(String.order(t, "forge_card"), t, i)
+      of.t21(String.order(t, "forge"), t, i)
     case EQ{}:
       IHubMsg.of(i)
     case GT{}:
-      of.t24(String.order(t, "idle"), t, i)
+      of.t23(String.order(t, "idle"), t, i)
 
-def of.t21(c: Cmp, +t: String, +i: J.Json) -> In:
+def of.t20(c: Cmp, +t: String, +i: J.Json) -> In:
   match c:
     case LT{}:
-      of.t19(String.order(t, "follow"), t, i)
+      of.t18(String.order(t, "focus"), t, i)
     case EQ{}:
-      IForge.of(i)
+      IForceRun.of(i)
     case GT{}:
-      of.t23(String.order(t, "hub_msg"), t, i)
+      of.t22(String.order(t, "hub_msg"), t, i)
 
-def of.t26(c: Cmp, +t: String, +i: J.Json) -> In:
+def of.t25(c: Cmp, +t: String, +i: J.Json) -> In:
   match c:
     case LT{}:
       INone{}
@@ -570,7 +556,7 @@ def of.t26(c: Cmp, +t: String, +i: J.Json) -> In:
     case GT{}:
       INone{}
 
-def of.t28(c: Cmp, +t: String, +i: J.Json) -> In:
+def of.t27(c: Cmp, +t: String, +i: J.Json) -> In:
   match c:
     case LT{}:
       INone{}
@@ -579,16 +565,16 @@ def of.t28(c: Cmp, +t: String, +i: J.Json) -> In:
     case GT{}:
       INone{}
 
-def of.t27(c: Cmp, +t: String, +i: J.Json) -> In:
+def of.t26(c: Cmp, +t: String, +i: J.Json) -> In:
   match c:
     case LT{}:
-      of.t26(String.order(t, "isolate"), t, i)
+      of.t25(String.order(t, "isolate"), t, i)
     case EQ{}:
       INew.of(i)
     case GT{}:
-      of.t28(String.order(t, "page_answered"), t, i)
+      of.t27(String.order(t, "page_answered"), t, i)
 
-def of.t30(c: Cmp, +t: String, +i: J.Json) -> In:
+def of.t29(c: Cmp, +t: String, +i: J.Json) -> In:
   match c:
     case LT{}:
       INone{}
@@ -597,7 +583,7 @@ def of.t30(c: Cmp, +t: String, +i: J.Json) -> In:
     case GT{}:
       INone{}
 
-def of.t32(c: Cmp, +t: String, +i: J.Json) -> In:
+def of.t31(c: Cmp, +t: String, +i: J.Json) -> In:
   match c:
     case LT{}:
       INone{}
@@ -606,32 +592,32 @@ def of.t32(c: Cmp, +t: String, +i: J.Json) -> In:
     case GT{}:
       INone{}
 
-def of.t31(c: Cmp, +t: String, +i: J.Json) -> In:
+def of.t30(c: Cmp, +t: String, +i: J.Json) -> In:
   match c:
     case LT{}:
-      of.t30(String.order(t, "page_waits"), t, i)
+      of.t29(String.order(t, "page_waits"), t, i)
     case EQ{}:
       IPassthrough.of(i)
     case GT{}:
-      of.t32(String.order(t, "pause"), t, i)
+      of.t31(String.order(t, "pause"), t, i)
 
-def of.t29(c: Cmp, +t: String, +i: J.Json) -> In:
+def of.t28(c: Cmp, +t: String, +i: J.Json) -> In:
   match c:
     case LT{}:
-      of.t27(String.order(t, "new"), t, i)
+      of.t26(String.order(t, "new"), t, i)
     case EQ{}:
       IPageCard.of(i)
     case GT{}:
-      of.t31(String.order(t, "passthrough"), t, i)
+      of.t30(String.order(t, "passthrough"), t, i)
 
-def of.t25(c: Cmp, +t: String, +i: J.Json) -> In:
+def of.t24(c: Cmp, +t: String, +i: J.Json) -> In:
   match c:
     case LT{}:
-      of.t21(String.order(t, "forge"), t, i)
+      of.t20(String.order(t, "force_run"), t, i)
     case EQ{}:
       IInterrupt.of(i)
     case GT{}:
-      of.t29(String.order(t, "page_card"), t, i)
+      of.t28(String.order(t, "page_card"), t, i)
 
 def of.t16(c: Cmp, +t: String, +i: J.Json) -> In:
   match c:
@@ -640,9 +626,9 @@ def of.t16(c: Cmp, +t: String, +i: J.Json) -> In:
     case EQ{}:
       IExited.of(i)
     case GT{}:
-      of.t25(String.order(t, "interrupt"), t, i)
+      of.t24(String.order(t, "interrupt"), t, i)
 
-def of.t34(c: Cmp, +t: String, +i: J.Json) -> In:
+def of.t33(c: Cmp, +t: String, +i: J.Json) -> In:
   match c:
     case LT{}:
       INone{}
@@ -651,16 +637,16 @@ def of.t34(c: Cmp, +t: String, +i: J.Json) -> In:
     case GT{}:
       INone{}
 
-def of.t35(c: Cmp, +t: String, +i: J.Json) -> In:
+def of.t34(c: Cmp, +t: String, +i: J.Json) -> In:
   match c:
     case LT{}:
-      of.t34(String.order(t, "pr_states"), t, i)
+      of.t33(String.order(t, "pr_states"), t, i)
     case EQ{}:
       IReady.of(i)
     case GT{}:
       INone{}
 
-def of.t37(c: Cmp, +t: String, +i: J.Json) -> In:
+def of.t36(c: Cmp, +t: String, +i: J.Json) -> In:
   match c:
     case LT{}:
       INone{}
@@ -669,16 +655,16 @@ def of.t37(c: Cmp, +t: String, +i: J.Json) -> In:
     case GT{}:
       INone{}
 
-def of.t36(c: Cmp, +t: String, +i: J.Json) -> In:
+def of.t35(c: Cmp, +t: String, +i: J.Json) -> In:
   match c:
     case LT{}:
-      of.t35(String.order(t, "ready"), t, i)
+      of.t34(String.order(t, "ready"), t, i)
     case EQ{}:
       IRename.of(i)
     case GT{}:
-      of.t37(String.order(t, "req"), t, i)
+      of.t36(String.order(t, "req"), t, i)
 
-def of.t39(c: Cmp, +t: String, +i: J.Json) -> In:
+def of.t38(c: Cmp, +t: String, +i: J.Json) -> In:
   match c:
     case LT{}:
       INone{}
@@ -687,7 +673,7 @@ def of.t39(c: Cmp, +t: String, +i: J.Json) -> In:
     case GT{}:
       INone{}
 
-def of.t41(c: Cmp, +t: String, +i: J.Json) -> In:
+def of.t40(c: Cmp, +t: String, +i: J.Json) -> In:
   match c:
     case LT{}:
       INone{}
@@ -696,25 +682,25 @@ def of.t41(c: Cmp, +t: String, +i: J.Json) -> In:
     case GT{}:
       INone{}
 
-def of.t40(c: Cmp, +t: String, +i: J.Json) -> In:
+def of.t39(c: Cmp, +t: String, +i: J.Json) -> In:
   match c:
     case LT{}:
-      of.t39(String.order(t, "resume"), t, i)
+      of.t38(String.order(t, "resume"), t, i)
     case EQ{}:
       IRoute.of(i)
     case GT{}:
-      of.t41(String.order(t, "route_ask"), t, i)
+      of.t40(String.order(t, "route_ask"), t, i)
 
-def of.t38(c: Cmp, +t: String, +i: J.Json) -> In:
+def of.t37(c: Cmp, +t: String, +i: J.Json) -> In:
   match c:
     case LT{}:
-      of.t36(String.order(t, "rename"), t, i)
+      of.t35(String.order(t, "rename"), t, i)
     case EQ{}:
       IRestore.of(i)
     case GT{}:
-      of.t40(String.order(t, "route"), t, i)
+      of.t39(String.order(t, "route"), t, i)
 
-def of.t43(c: Cmp, +t: String, +i: J.Json) -> In:
+def of.t42(c: Cmp, +t: String, +i: J.Json) -> In:
   match c:
     case LT{}:
       INone{}
@@ -723,7 +709,7 @@ def of.t43(c: Cmp, +t: String, +i: J.Json) -> In:
     case GT{}:
       INone{}
 
-def of.t45(c: Cmp, +t: String, +i: J.Json) -> In:
+def of.t44(c: Cmp, +t: String, +i: J.Json) -> In:
   match c:
     case LT{}:
       INone{}
@@ -732,16 +718,16 @@ def of.t45(c: Cmp, +t: String, +i: J.Json) -> In:
     case GT{}:
       INone{}
 
-def of.t44(c: Cmp, +t: String, +i: J.Json) -> In:
+def of.t43(c: Cmp, +t: String, +i: J.Json) -> In:
   match c:
     case LT{}:
-      of.t43(String.order(t, "route_correct"), t, i)
+      of.t42(String.order(t, "route_correct"), t, i)
     case EQ{}:
       ISay.of(i)
     case GT{}:
-      of.t45(String.order(t, "speaks"), t, i)
+      of.t44(String.order(t, "speaks"), t, i)
 
-def of.t47(c: Cmp, +t: String, +i: J.Json) -> In:
+def of.t46(c: Cmp, +t: String, +i: J.Json) -> In:
   match c:
     case LT{}:
       INone{}
@@ -750,7 +736,7 @@ def of.t47(c: Cmp, +t: String, +i: J.Json) -> In:
     case GT{}:
       INone{}
 
-def of.t49(c: Cmp, +t: String, +i: J.Json) -> In:
+def of.t48(c: Cmp, +t: String, +i: J.Json) -> In:
   match c:
     case LT{}:
       INone{}
@@ -759,34 +745,34 @@ def of.t49(c: Cmp, +t: String, +i: J.Json) -> In:
     case GT{}:
       INone{}
 
-def of.t48(c: Cmp, +t: String, +i: J.Json) -> In:
+def of.t47(c: Cmp, +t: String, +i: J.Json) -> In:
   match c:
     case LT{}:
-      of.t47(String.order(t, "steer_rx"), t, i)
+      of.t46(String.order(t, "steer_rx"), t, i)
     case EQ{}:
       ISteered.of(i)
     case GT{}:
-      of.t49(String.order(t, "tick"), t, i)
+      of.t48(String.order(t, "tick"), t, i)
 
-def of.t46(c: Cmp, +t: String, +i: J.Json) -> In:
+def of.t45(c: Cmp, +t: String, +i: J.Json) -> In:
   match c:
     case LT{}:
-      of.t44(String.order(t, "say"), t, i)
+      of.t43(String.order(t, "say"), t, i)
     case EQ{}:
       ISteerQueued.of(i)
     case GT{}:
-      of.t48(String.order(t, "steered"), t, i)
+      of.t47(String.order(t, "steered"), t, i)
 
-def of.t42(c: Cmp, +t: String, +i: J.Json) -> In:
+def of.t41(c: Cmp, +t: String, +i: J.Json) -> In:
   match c:
     case LT{}:
-      of.t38(String.order(t, "restore"), t, i)
+      of.t37(String.order(t, "restore"), t, i)
     case EQ{}:
       IRouteCancel.of(i)
     case GT{}:
-      of.t46(String.order(t, "steer_queued"), t, i)
+      of.t45(String.order(t, "steer_queued"), t, i)
 
-def of.t51(c: Cmp, +t: String, +i: J.Json) -> In:
+def of.t50(c: Cmp, +t: String, +i: J.Json) -> In:
   match c:
     case LT{}:
       INone{}
@@ -795,7 +781,7 @@ def of.t51(c: Cmp, +t: String, +i: J.Json) -> In:
     case GT{}:
       INone{}
 
-def of.t53(c: Cmp, +t: String, +i: J.Json) -> In:
+def of.t52(c: Cmp, +t: String, +i: J.Json) -> In:
   match c:
     case LT{}:
       INone{}
@@ -804,16 +790,16 @@ def of.t53(c: Cmp, +t: String, +i: J.Json) -> In:
     case GT{}:
       INone{}
 
-def of.t52(c: Cmp, +t: String, +i: J.Json) -> In:
+def of.t51(c: Cmp, +t: String, +i: J.Json) -> In:
   match c:
     case LT{}:
-      of.t51(String.order(t, "turn_started"), t, i)
+      of.t50(String.order(t, "turn_started"), t, i)
     case EQ{}:
       IUnplaced.of(i)
     case GT{}:
-      of.t53(String.order(t, "unqueue"), t, i)
+      of.t52(String.order(t, "unqueue"), t, i)
 
-def of.t55(c: Cmp, +t: String, +i: J.Json) -> In:
+def of.t54(c: Cmp, +t: String, +i: J.Json) -> In:
   match c:
     case LT{}:
       INone{}
@@ -822,7 +808,7 @@ def of.t55(c: Cmp, +t: String, +i: J.Json) -> In:
     case GT{}:
       INone{}
 
-def of.t57(c: Cmp, +t: String, +i: J.Json) -> In:
+def of.t56(c: Cmp, +t: String, +i: J.Json) -> In:
   match c:
     case LT{}:
       INone{}
@@ -831,25 +817,25 @@ def of.t57(c: Cmp, +t: String, +i: J.Json) -> In:
     case GT{}:
       INone{}
 
-def of.t56(c: Cmp, +t: String, +i: J.Json) -> In:
+def of.t55(c: Cmp, +t: String, +i: J.Json) -> In:
   match c:
     case LT{}:
-      of.t55(String.order(t, "view_context"), t, i)
+      of.t54(String.order(t, "view_context"), t, i)
     case EQ{}:
       IViewMessage.of(i)
     case GT{}:
-      of.t57(String.order(t, "wake_hit"), t, i)
+      of.t56(String.order(t, "wake_hit"), t, i)
 
-def of.t54(c: Cmp, +t: String, +i: J.Json) -> In:
+def of.t53(c: Cmp, +t: String, +i: J.Json) -> In:
   match c:
     case LT{}:
-      of.t52(String.order(t, "unplaced"), t, i)
+      of.t51(String.order(t, "unplaced"), t, i)
     case EQ{}:
       IViewConfirmOpen.of(i)
     case GT{}:
-      of.t56(String.order(t, "view_message"), t, i)
+      of.t55(String.order(t, "view_message"), t, i)
 
-def of.t59(c: Cmp, +t: String, +i: J.Json) -> In:
+def of.t58(c: Cmp, +t: String, +i: J.Json) -> In:
   match c:
     case LT{}:
       INone{}
@@ -858,7 +844,7 @@ def of.t59(c: Cmp, +t: String, +i: J.Json) -> In:
     case GT{}:
       INone{}
 
-def of.t61(c: Cmp, +t: String, +i: J.Json) -> In:
+def of.t60(c: Cmp, +t: String, +i: J.Json) -> In:
   match c:
     case LT{}:
       INone{}
@@ -867,16 +853,16 @@ def of.t61(c: Cmp, +t: String, +i: J.Json) -> In:
     case GT{}:
       INone{}
 
-def of.t60(c: Cmp, +t: String, +i: J.Json) -> In:
+def of.t59(c: Cmp, +t: String, +i: J.Json) -> In:
   match c:
     case LT{}:
-      of.t59(String.order(t, "wake_stop"), t, i)
+      of.t58(String.order(t, "wake_stop"), t, i)
     case EQ{}:
       IWorkAct.of(i)
     case GT{}:
-      of.t61(String.order(t, "work_move"), t, i)
+      of.t60(String.order(t, "work_move"), t, i)
 
-def of.t63(c: Cmp, +t: String, +i: J.Json) -> In:
+def of.t62(c: Cmp, +t: String, +i: J.Json) -> In:
   match c:
     case LT{}:
       INone{}
@@ -885,7 +871,7 @@ def of.t63(c: Cmp, +t: String, +i: J.Json) -> In:
     case GT{}:
       INone{}
 
-def of.t65(c: Cmp, +t: String, +i: J.Json) -> In:
+def of.t64(c: Cmp, +t: String, +i: J.Json) -> In:
   match c:
     case LT{}:
       INone{}
@@ -894,55 +880,55 @@ def of.t65(c: Cmp, +t: String, +i: J.Json) -> In:
     case GT{}:
       INone{}
 
-def of.t64(c: Cmp, +t: String, +i: J.Json) -> In:
+def of.t63(c: Cmp, +t: String, +i: J.Json) -> In:
   match c:
     case LT{}:
-      of.t63(String.order(t, "x_fail"), t, i)
+      of.t62(String.order(t, "x_fail"), t, i)
     case EQ{}:
       IXIn.of(i)
     case GT{}:
-      of.t65(String.order(t, "x_reply"), t, i)
+      of.t64(String.order(t, "x_reply"), t, i)
 
-def of.t62(c: Cmp, +t: String, +i: J.Json) -> In:
+def of.t61(c: Cmp, +t: String, +i: J.Json) -> In:
   match c:
     case LT{}:
-      of.t60(String.order(t, "work_act"), t, i)
+      of.t59(String.order(t, "work_act"), t, i)
     case EQ{}:
       IXAck.of(i)
     case GT{}:
-      of.t64(String.order(t, "x_in"), t, i)
+      of.t63(String.order(t, "x_in"), t, i)
 
-def of.t58(c: Cmp, +t: String, +i: J.Json) -> In:
+def of.t57(c: Cmp, +t: String, +i: J.Json) -> In:
   match c:
     case LT{}:
-      of.t54(String.order(t, "view_confirm_open"), t, i)
+      of.t53(String.order(t, "view_confirm_open"), t, i)
     case EQ{}:
       IWakeSet.of(i)
     case GT{}:
-      of.t62(String.order(t, "x_ack"), t, i)
+      of.t61(String.order(t, "x_ack"), t, i)
 
-def of.t50(c: Cmp, +t: String, +i: J.Json) -> In:
+def of.t49(c: Cmp, +t: String, +i: J.Json) -> In:
   match c:
     case LT{}:
-      of.t42(String.order(t, "route_cancel"), t, i)
+      of.t41(String.order(t, "route_cancel"), t, i)
     case EQ{}:
       ITouch.of(i)
     case GT{}:
-      of.t58(String.order(t, "wake_set"), t, i)
+      of.t57(String.order(t, "wake_set"), t, i)
 
-def of.t33(c: Cmp, +t: String, +i: J.Json) -> In:
+def of.t32(c: Cmp, +t: String, +i: J.Json) -> In:
   match c:
     case LT{}:
       of.t16(String.order(t, "exited"), t, i)
     case EQ{}:
       IPlaced.of(i)
     case GT{}:
-      of.t50(String.order(t, "touch"), t, i)
+      of.t49(String.order(t, "touch"), t, i)
 
-# the record of a tag (a binary search over the 66 sorted tags); any
+# the record of a tag (a binary search over the 65 sorted tags); any
 # other tag: INone
 def of_tag(+t: String, +i: J.Json) -> In:
-  of.t33(String.order(t, "placed"), t, i)
+  of.t32(String.order(t, "placed"), t, i)
 
 # one In from its JSON object
 def of(+i: J.Json) -> In:
@@ -1026,8 +1012,6 @@ def kvs(x: In) -> List<&2, Sigma<&2, &2, String, _ => J.Json>>:
       [J.kv("t", J.JStr{"view_context"}), J.kv("agent", J.JStr{agent}), J.kv("call", J.JStr{call}), J.kv("text", J.JStr{text}), J.kv("part", part)]
     case IForge{+to, +text}:
       [J.kv("t", J.JStr{"forge"}), J.kv("to", J.JStr{to}), J.kv("text", J.JStr{text})]
-    case IForgeCard{+agent, +text}:
-      [J.kv("t", J.JStr{"forge_card"}), J.kv("agent", J.JStr{agent}), J.kv("text", J.JStr{text})]
     case ICardOpen{+kind, +agent, +text, +place, +pr}:
       [J.kv("t", J.JStr{"card_open"}), J.kv("kind", J.JStr{kind}), J.kv("agent", J.JStr{agent}), J.kv("text", J.JStr{text}), J.kv("place", K.jmaybe_s(place)), J.kv("pr", K.jmaybe_n(pr))]
     case IHubMsg{+to, +text}:

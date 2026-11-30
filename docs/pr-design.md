@@ -29,7 +29,8 @@ words, under the row or under the section's title. The divider of the
 agent you view links the PR. GitHub's news (a review,
 red checks) go to the agent that owns the PR, main reads them and says it
 in one line; main escalates only what is yours (a product call in a
-review, checks that still fail after two tries). Approved with checks
+review). Failing checks stay the agent's: it keeps fixing, case by
+case, and tells main when it gives up. Approved with checks
 passing opens
 an inbox item, "ready to merge", and `1` merges with your gh login. No
 agent ever merges. Merged: the cell goes, the agent is archived, its
@@ -63,7 +64,7 @@ you, red only for failing checks, pink only on the inbox item itself
 | **divider** (the agent you view) | the approved order model · effort · mode · gust, it has room, so both, the branch first, after the mode, before the gust (the gust is the status, it stays last): `you → dark-mode · sonnet · high · yolo · ψ sb/dark-mode · ↑ #412 · ∿∿∿` (the number is a link), the context short on the right `31k · 15%`. Short on room (designer): the branch name goes first (`ψ · ↑ #412`), then ψ, then the number (`↑`), the mode last | `… · ψ sb/dark-mode · ↑ #412 changes asked · checks pass · ∿∿∿ working · 3m`, right `31k / 200k tokens · 15%` |
 | **header** | nothing new (the folder and the inbox count) | `↑ 3 PRs` with the other counts |
 | **main's feed** | one level-2 line per event: opened, changes asked (and who is on it), checks fail, back in review, merged / closed (dim) | — |
-| **inbox** | only: ready to merge (§6.3), a review question main can't answer, checks that still fail after two tries | — |
+| **inbox** | only: ready to merge (§6.3), a review question main can't answer (never failing checks: the agent's, it tells main when it gives up) | — |
 | **`/prs`** | a list in the feed: every open PR of this repo's agents, plus the one on your own branch | — |
 
 *(Replaced by §4.1: the earlier "↑ in ψ's column of the row, pink when
@@ -253,7 +254,7 @@ agent or main), rare.
 |---|---|---|
 | PR opened (seen first) | main (level 3) | main: `:* dark-mode opened #412: …` |
 | review: changes requested, or new comments | **the owning agent**, main copied. A PR belongs to its branch, and several agents may share it ([dev-flow.md](dev-flow.md) §3.1): "owning" = the agent that pushed the commit the review is about, else the one that opened the PR, else main picks | the agent fixes, pushes, reports; main: one line |
-| checks fail | the owning agent (failing check names + the log's last 60 lines, `gh run view --log-failed`) | same; after 2 tries on the same check, main asks you (inbox) |
+| checks fail | the owning agent (failing check names + the log's last 60 lines, `gh run view --log-failed`) | same, each new failing head, no limit and no inbox item: the agent handles it case by case and tells main when it gives up |
 | approved, checks pass | the hub opens an inbox item (§6.3) | the item is pink in the inbox; a section title's `↑` stays dim |
 | merged | main | `✓ perf's #401 merged · perf archived, its worktree removed` |
 | closed without merge | main | dim line; the agent and its branch stay |

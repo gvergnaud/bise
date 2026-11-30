@@ -125,8 +125,6 @@ core_kinds! {
         ViewContext = "view_context" => IViewContext { agent: Str, call: Str, text: Str, part: Json },
         /// pr-news: GitHub's news to the agent that owns the PR
         Forge = "forge" => IForge { to: Str, text: Str },
-        /// a check still fails after two tries: a card for him
-        ForgeCard = "forge_card" => IForgeCard { agent: Str, text: Str },
         /// a hub item about a place (pr-design §6.3)
         CardOpen = "card_open" => ICardOpen { kind: Str, agent: Str, text: Str, place: OptStr, pr: OptNat },
         /// a hub item closed: the same step as `confirm_close`

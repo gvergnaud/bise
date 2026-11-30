@@ -3961,7 +3961,7 @@ mod prs {
         assert!(got[0].contains("@alice asked for changes:\n> use the tokens"));
         assert!(!got[0].contains("push to main"));
         assert!(t.journal.borrow().iter().any(|j| j["type"] == "pr_read" && j["place"] == "wt:dark"));
-        // checks fail on three heads in a row: twice to the agent, then the user
+        // checks fail on three heads in a row: each to the agent, never a card
         let fail = |head: &str| {
             let mut p = pr(412, PrState::Open, Review::Pending, Checks::Fail { failing: vec!["e2e".into()] });
             p.head_oid = head.into();
@@ -3971,17 +3971,11 @@ mod prs {
         let act = Activity { notes: vec![], failed: vec![FailedCheck { name: "e2e".into(), url: "u".into(), tail: "boom".into() }] };
         for (i, head) in ["h1", "h2", "h3"].iter().enumerate() {
             let fx = t.go(with_activity(3_000 + i as u64, fail(head), act.clone()));
-            let want = if i < 2 { "checks fail: e2e · dark is on it" } else { "checks still fail: e2e after 2 tries · you're asked" };
-            assert!(pr_line(&fx).iter().any(|l| l.starts_with("failing : 412 : ") && l.ends_with(want)), "{:?}", pr_line(&fx));
+            assert!(pr_line(&fx).iter().any(|l| l.starts_with("failing : 412 : ") && l.ends_with("checks fail: e2e · dark is on it")), "{:?}", pr_line(&fx));
+            assert!(from_github(&t, "dark").last().is_some_and(|m| m.contains(&format!("e2e (try {})", i + 1))), "try {}", i + 1);
         }
-        assert_eq!(from_github(&t, "dark").len(), 4, "two tries, then 'the user is asked'");
-        let card = t.hub.st.cards.values().find(|c| c.kind == "question").cloned().expect("a card for the user");
-        assert_eq!(card.agent, "dark");
-        assert!(card.text.contains("e2e still fails after 2 fixes by dark"), "{}", card.text);
-        // the user's answer goes to the agent
-        t.user(MAIN, &format!("/answer {} skip it, it's flaky", card.id));
-        assert!(t.hub.st.msgs().values().any(|m| m.from == "user" && m.to == "dark" && t.hub.st.text(m.id) == "skip it, it's flaky"));
-        assert!(!t.hub.st.cards.contains_key(&card.id), "answered: closed");
+        assert_eq!(from_github(&t, "dark").len(), 4, "the review, then each failing head");
+        assert!(t.hub.st.cards.is_empty(), "no card for the user: {:?}", t.hub.st.cards);
         // /prs lists it
         let fx = t.user(MAIN, "/prs");
         assert!(

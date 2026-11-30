@@ -209,7 +209,8 @@ fn mains_flow_section_by_flow() {
     let pr = main_section(Some(&flow(FlowMode::Pr, Source::Saved)), Some("short subject lines"));
     assert!(pr.contains("ships through pull requests (base `main`)"));
     assert!(pr.contains("You never merge; the user does"));
-    assert!(pr.contains("checks still failing after 2 tries"));
+    assert!(pr.contains("escalate only product calls. Failing checks stay the agent's"));
+    assert!(!pr.contains("after 2 tries"));
     assert!(pr.contains("Every commit passes `./gate.sh --quick`"));
     assert!(pr.contains("- Commit messages: short subject lines."));
     assert!(pr.contains("ask once (\"main is shared here, sure?\")"));
