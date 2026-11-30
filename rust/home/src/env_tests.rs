@@ -196,6 +196,24 @@ fn no_child_inherits_an_internal_variable() {
     }
 }
 
+/// fix-sb-land: a hub switched from an agent's bash kept that agent's
+/// TMPDIR; once the agent was dropped (its tmp deleted), every sb land
+/// failed: git read-tree could not create its private index there.
+#[test]
+fn a_hub_never_inherits_an_agents_temp_or_target() {
+    let mut from_agent = parent();
+    for k in PER_CHILD_NAMES {
+        from_agent.push((OsString::from(k), OsString::from("/h/.bise/hubs/w/agents/gone/tmp")));
+    }
+    let hub = env_for(Child::Hub, from_agent.clone(), [("SB_AGENT", "t1")]);
+    for k in PER_CHILD_NAMES {
+        assert_eq!(hub.get(k), None, "the hub inherited {k}");
+    }
+    // the other children keep them (the hub sets an agent's own)
+    let repl = env_for(Child::Repl, from_agent, [("SB_AGENT", "t1")]);
+    assert!(repl.get("TMPDIR").is_some());
+}
+
 #[test]
 fn a_set_value_wins_and_unset_removes() {
     let mut env = env_for(Child::Repl, parent(), [("BEND_MODEL", "other")]);

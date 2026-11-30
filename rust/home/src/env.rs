@@ -93,7 +93,7 @@ pub const TEMP_NAMES: &[&str] = &["TMPDIR", "TMP", "TEMP", "TMUX_TMPDIR"];
 /// task, a clone of the gate seed, never a cold `rust/target` in the
 /// worktree; disk-hygiene). They differ from agent to agent and configure
 /// no MCP server, so the plugins' tools cache leaves them out of its key
-/// (bend_plugins::tools_cache).
+/// (bend_plugins::tools_cache). A hub never inherits them ([`env_for`]).
 pub const PER_CHILD_NAMES: &[&str] = &["TMPDIR", "TMP", "TEMP", "TMUX_TMPDIR", "CARGO_TARGET_DIR"];
 
 /// Every bise variable, sorted by name.
@@ -373,6 +373,10 @@ pub fn env_for<K: AsRef<OsStr>, V: AsRef<OsStr>>(
         parent
             .iter()
             .filter(|(k, _)| k.to_str().is_none_or(|k| kind(k).is_none_or(|kd| child.inherits(k, kd))))
+            // a hub sets these per agent: one it inherited is the agent's
+            // that started it (a switch from its bash), a folder its drop
+            // deletes under the hub (sb land's index, fix-sb-land)
+            .filter(|(k, _)| child != Child::Hub || k.to_str().is_none_or(|k| !PER_CHILD_NAMES.contains(&k)))
             .map(|(k, v)| (k.clone(), v.clone()))
             .collect(),
     );
