@@ -455,6 +455,13 @@ export function applyTyped(s: Store, ev: Ev): void {
       // usage-metrics-plan step 6: his usage counts, as `bise telemetry show` prints them (the id too)
       s.put("telemetry", ev);
       return;
+    case "flags": {
+      // docs/flags.md: the feature flags on for this Mac. The works read through the flag
+      // (reads.ts works()): every project's slice is told again so a task surface follows a flip
+      s.put("flags", ev.on);
+      for (const k of s.sliceKeys("works:")) s.emit(k);
+      return;
+    }
     case "machine_update":
       // update-flow: a newer bise for the machine (every project's, folded by the core)
       s.put("bise_update", ev.update ?? null);

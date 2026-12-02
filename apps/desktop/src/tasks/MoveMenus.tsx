@@ -6,7 +6,7 @@
 import { Dropdown, type PickerRow } from '@/ds';
 import type { Artifact } from '@/proto';
 import { tasks } from '@/proto/words_tasks.gen';
-import { useWorks } from '@/store';
+import { useFlag, useWorks } from '@/store';
 import { cutAtWord } from './model';
 import { askMove, lastAt, movedWords, NAME_MAX, tellMoved, worksWithout, type Thing } from './moveTo';
 import { useSendMove } from './MoveHost';
@@ -21,7 +21,10 @@ function useCardWorks(project: string, card: number): readonly string[] {
 /** A card row's right click: the ⋯'s one item, Move to task…, so its picker opens where he clicked. */
 export function useCardMoveMenu(project: string, card: number, title: string): (e: MouseEvent) => void {
   const now = useCardWorks(project, card);
+  // the feature flag tasks off (docs/flags.md): no menu, the system's own
+  const on = useFlag('tasks');
   return (e) => {
+    if (!on) return;
     e.preventDefault();
     askMove({ thing: { kind: 'card', project, card, title, works: now }, mode: 'move', x: e.clientX, y: e.clientY });
   };
@@ -30,6 +33,8 @@ export function useCardMoveMenu(project: string, card: number, title: string): (
 /** An inbox card's ⋯: Move to task… (a card belongs to one task: the one whose cards hold it). */
 export function CardMoveMore({ project, card, title, testId }: { project: string; card: number; title: string; testId: string }) {
   const now = useCardWorks(project, card);
+  // the feature flag tasks off (docs/flags.md): no ⋯ (its slot kept: nothing shifts)
+  if (!useFlag('tasks')) return <span className="tk-more-slot" />;
   return (
     // a sibling of the row's own button, never in it: a click on it is its own (open, answer stay theirs)
     <span className="tk-more-slot">

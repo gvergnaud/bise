@@ -2,6 +2,7 @@
 //! (RFC 0003 §4, RFC 0001 §7.2 and §7.5). It speaks to the hub of its
 //! workspace (`SB_SOCKET`) as `SB_AGENT`.
 
+use bise_proto::flags::Flag;
 use serde_json::{json, Map, Value};
 use std::io::Read;
 use std::time::Duration;
@@ -38,10 +39,18 @@ pub struct CmdDoc {
     pub syntax: &'static str,
     pub doc: &'static str,
     pub who: Who,
+    /// the feature flag that hides the row from the prompts when off
+    /// (docs/flags.md); none: always listed
+    pub flag: Option<Flag>,
 }
 
 const fn cmd(syntax: &'static str, who: Who, doc: &'static str) -> CmdDoc {
-    CmdDoc { syntax, doc, who }
+    CmdDoc { syntax, doc, who, flag: None }
+}
+
+/// A row listed only while `flag` is on.
+const fn flagged(flag: Flag, syntax: &'static str, who: Who, doc: &'static str) -> CmdDoc {
+    CmdDoc { syntax, doc, who, flag: Some(flag) }
 }
 
 pub const COMMANDS: &[CmdDoc] = &[
@@ -52,7 +61,8 @@ pub const COMMANDS: &[CmdDoc] = &[
         "publish a page for the user (a fragment of bise kit blocks; the kit's lint checks it): its URL comes back. `sb page start` shows the page at once, empty, while you (or --agent) write it; your first publish is v1. `sb page tick` ticks a step of the user's (a checklist row with data-who=\"yours\") when he says it's done; other words go as a note on that row. `sb page waiting` lists what waits on him across every page, one line each: `<page>#<item> · step|draft|question|notes · <text>`, his overdue promises first (a row of his past its `data-due`: `<page>#<item> · overdue 2 days · <text>`; never a notification). A new version of your page answers the user's notes: `--notes-done` the ones you did, `--note-answer` one line for the others. `--taste`: you followed ~/bise/taste.md (the frame says so).",
     ),
     cmd("sb tasks", Who::Everyone, "every task in detail: what it is doing now, its last report, its open questions."),
-    cmd(
+    flagged(
+        Flag::Tasks,
         "sb task new \"<name>\" [--why \"<why>\"] [--done-when \"<item>\"]... | sb task list [--all] | sb task show <id> [--activity] | sb task tick <id> <n>",
         Who::Everyone,
         "the user's tasks: his units of work, many agents each. Every message, turn and what it makes (messages, agents, pages, artifacts, cards, timers, lands) carries its tasks by itself. `new`: a task for new work his direct message sends you on (main makes the others), in his words, its name starting with a verb (\"Fix the login timeout on slow networks\", not \"Login timeout on slow networks\"). `tick <id> <n>` (or `sb report … --done-when <n>`): done-when item n of your turn's task is done. `--task <id>[,<id>]` on send, ask, spawn, notify or report: the tasks it carries instead of your turn's. A task is done only by his word: your report done never makes it done.",
@@ -180,7 +190,8 @@ pub const COMMANDS: &[CmdDoc] = &[
         Who::Main,
         "how this repo ships code: PRs or straight to main, why, and the question to ask the user when it is not set; with `pr` or `trunk`, save the user's answer (never your own pick).",
     ),
-    cmd(
+    flagged(
+        Flag::Tasks,
         "sb task done|reopen|resume|restart|ongoing <id> | sb task pause <id> [--until <18:00|tomorrow 09:00|2h>] | sb task rename|why|goal <id> \"<text>\" | sb task untick <id> <n> | sb task merge <id> --into <id>",
         Who::Main,
         "the user's tasks (`<open_tasks>` in your state). In the turn where you start work for him (a spawn, a forward, a delegation), make its task first: `sb task new \"<name>\" --why \"…\" --done-when \"…\"` (it prints the new id), its name his words starting with a verb, what will be done (\"Fix the login timeout on slow networks\", \"Write the pricing page v2\", never \"Login timeout on slow networks\"); a task he renamed keeps his words, then start its agent with `--task <new id>` so it serves that task alone; or put the work on an open task with `--task <id>`; a plain answer makes none. His words on a task are these verbs (\"pause WhatsApp until Monday\", \"that one is done\", \"merge X into Y\"): `done` only on his word, never on an agent's done; `pause` stops its agents' turns cleanly after a grace and holds their messages until `resume`; `restart`, a stalled task on his word: its failed agents restored, its idle ones told to go on; `ongoing`: a task that never ends. \"Move the trace to the PDF task\": `sb task move <task-id>... --art <id>|--page <id>|--card <n>` (exactly those tasks; `--none` out of every task), on his word only.",
@@ -203,11 +214,12 @@ pub const COMMANDS: &[CmdDoc] = &[
     ),
 ];
 
-/// The command list of a system prompt: `- `syntax` — doc` per line.
-pub fn command_list(who: &[Who]) -> String {
+/// The command list of a system prompt: `- `syntax` — doc` per line; a
+/// row behind a flag only while `on` holds it.
+pub fn command_list(who: &[Who], on: &[Flag]) -> String {
     COMMANDS
         .iter()
-        .filter(|c| who.contains(&c.who))
+        .filter(|c| who.contains(&c.who) && c.flag.is_none_or(|f| on.contains(&f)))
         .map(|c| format!("- `{}` — {}", c.syntax, c.doc))
         .collect::<Vec<_>>()
         .join("\n")

@@ -41,6 +41,8 @@ export const STATE_TAGS: ReadonlySet<string> = new Set([
   // divider reads its mode and ⇧⇥ flips it (TP-R6); a window that loads after the hub said it
   // showed no mode at all
   'approvals',
+  // docs/flags.md: the feature flags on for this Mac, said once at the core's start
+  'flags',
 ]);
 
 export class Latest {

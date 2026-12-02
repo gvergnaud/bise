@@ -95,6 +95,8 @@ export const TAGS = {
   app_update: true,
   // update-flow: a newer bise for the machine (the status pill's), folded by the core
   machine_update: true,
+  // docs/flags.md: the feature flags on for this Mac (the core's read of config.toml)
+  flags: true,
   // a project's own line (hub/bise_update): the core folds it into machine_update
   bise_update: true,
   hub_refused: true,

@@ -18,6 +18,8 @@ describe('the Board cards', () => {
   it('a card in its column has no status mark; its column head has it', () => {
     const port: CorePort = { send: () => undefined, onEvent: () => () => undefined, onState: () => () => undefined, state: () => Promise.resolve('up') };
     const store = new Store(port);
+    // the feature flag tasks on (docs/flags.md: off, its default, no task surface)
+    store.apply({ ev: 'flags', on: ['tasks'] });
     store.setCore('up');
     const now = Date.now();
     const works: WorkRow[] = [

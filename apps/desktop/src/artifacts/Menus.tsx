@@ -9,6 +9,7 @@ import { AppIcon, PickerPop, type PickerGroup, type PickerRow } from '@/ds';
 import { library } from '@/proto/words_library.gen';
 import { menus } from '@/proto/words_menus.gen';
 import { tasks } from '@/proto/words_tasks.gen';
+import { useFlag } from '@/store';
 import type { PopupItem } from '@/shared/api';
 import type { Library } from './folders';
 
@@ -89,7 +90,9 @@ export function CardMenu({ at, finder, several, kept, openWith = false, onAct, o
   testId: string;
 }) {
   const anchor = useRef<HTMLSpanElement>(null);
-  const all: { act: CardAct; row: PickerRow }[] = cardRows({ finder, several, openWith }).map((r) => ({ act: r.id, row: { id: r.id, name: r.name, ...(r.key === '' ? {} : { trailing: r.key }), testId: `${testId}.${r.id}` } }));
+  // the feature flag tasks off (docs/flags.md): no Move to task… rows
+  const tasksOn = useFlag('tasks');
+  const all: { act: CardAct; row: PickerRow }[] = cardRows({ finder, several, openWith }).filter((r) => tasksOn || !TASK_ACTS.includes(r.id)).map((r) => ({ act: r.id, row: { id: r.id, name: r.name, ...(r.key === '' ? {} : { trailing: r.key }), testId: `${testId}.${r.id}` } }));
   const at0 = all.findIndex((r) => TASK_ACTS.includes(r.act));
   const rows = (at0 < 0 ? all : all.slice(0, at0)).map((r) => r.row);
   const taskRows = all.filter((r) => TASK_ACTS.includes(r.act)).map((r) => r.row);

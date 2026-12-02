@@ -328,6 +328,11 @@ pub enum CoreEv {
         #[serde(default)]
         update: Option<crate::rows::BiseUpdate>,
     },
+    /// feature flags (docs/flags.md): the flags on for this Mac, a fact of
+    /// the machine (bise_home::flags, resolved by bise_proto::flags), sent
+    /// at the core's start. The window hides what a flag that is off
+    /// hides (for `tasks`: every task surface)
+    Flags { on: Vec<crate::flags::Flag> },
     /// a project's hub refused this core's connection (its words): the
     /// core never reconnects to it until he retries (`hub_retry`) or a
     /// new core starts; commands to it get error {kind: hub_refused}
@@ -573,7 +578,7 @@ pub enum TelemetryDone {
 }
 
 impl CoreEv {
-    pub const TAGS: &'static [&'static str] = &["projects", "open", "prefs", "accounts", "signing", "provider_check", "gateway_found", "gateway_list", "found", "away_summary", "plugins", "browse", "plugin_preview", "plugins_summary", "computer_use", "level", "heard", "shot", "dictation", "voice_mode", "voice_answer", "commands", "skills", "files", "roles", "setup_gauge", "library_folders", "app_update", "machine_update", "hub_refused", "index", "setup_first", "computer_live", "computer_peek", "keychain", "broken", "state", "main", "hub", "sent", "agent_sent", "send_answered", "word", "phase", "page", "agent_entry", "agent_history", "agent_preview", "agent_queued", "agent_typing", "fake_voice", "telemetry"];
+    pub const TAGS: &'static [&'static str] = &["projects", "open", "prefs", "accounts", "signing", "provider_check", "gateway_found", "gateway_list", "found", "away_summary", "plugins", "browse", "plugin_preview", "plugins_summary", "computer_use", "level", "heard", "shot", "dictation", "voice_mode", "voice_answer", "commands", "skills", "files", "roles", "setup_gauge", "library_folders", "app_update", "machine_update", "flags", "hub_refused", "index", "setup_first", "computer_live", "computer_peek", "keychain", "broken", "state", "main", "hub", "sent", "agent_sent", "send_answered", "word", "phase", "page", "agent_entry", "agent_history", "agent_preview", "agent_queued", "agent_typing", "fake_voice", "telemetry"];
 
     pub fn decode(line: &str) -> Result<CoreEv, String> {
         decode(parse(line)?, "ev", Self::TAGS, |tag, raw| CoreEv::Unknown { tag, raw })

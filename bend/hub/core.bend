@@ -53,6 +53,7 @@ import ./work.bend as WO
 import ./wctx.bend as WC
 # sb-core reads its words by their area's name (tests/words_read_check.py)
 import ./gen/words.bend as core
+import ./flags.bend as FL
 
 type Snd is Data:
   Snd{from: String, to: String, text: String, expect: Bool,
@@ -804,7 +805,8 @@ def pump.batch(-o: S.St, batch: List<&2, S.Msg>, +cx: X.Cx<o>, +name: String, +b
       # step's work_turn makes it their agent (law work_context_only_for_new_works);
       # main routes, it joins none
       +new = Bool.pick(List<&2, String>, is_main, Nil{}, WC.unseen(WC.fresh(ws, S.St.works(st(o, cx2)), name), X.Rt.ctx(rt(o, cx2, name))))
-      +ctx = Bool.pick(String, is_main, "", WC.ctx(new, st(o, cx2), X.R.pw(rr(o, cx2))))
+      # the feature flag tasks off: no task context (law tasks_off_no_task_context)
+      +ctx = FL.task_ctx(FL.on(X.R.last(rr(o, cx2)), FL.TASKS()), is_main, WC.ctx(new, st(o, cx2), X.R.pw(rr(o, cx2))))
       +cx3 = ctx_seen.go(o, new, work_turn(o, WO.turn_change(works_of_agent(M.get_agent(st(o, cx2), name)), ws, busy), cx2, name, busy), name)
       pump.send(o, busy, deliver_each(o, b, cx3, name, Nil{}), name, ids_of(b), notes, status, ctx)
 
@@ -4395,10 +4397,25 @@ def req_task.verb(-o: S.St, v: TaskV, +cx: X.Cx<o>, +a: TAsk, +by: String, +is_m
       +id = K.get_s(q, "id")
       req_task.change(o, WO.find(S.St.works(st(o, cx)), id), cx, a, by, is_main, id, task_op(other, q))
 
+# the feature flag tasks (hub/flags.bend, off by default): off, every
+# verb that creates or changes a work is refused with a word, and nothing
+# else moves (laws tasks_off_refuses_task_verbs, a_flip_never_deletes_a_work);
+# the works there keep their rules
+def req_task.gate(-o: S.St, on: Bool, +cx: X.Cx<o>, +a: TAsk, +from: String, +q: J.Json) -> X.Cx<o>:
+  match on:
+    case True{}:
+      req_task.verb(o, task_verb(K.get_s(q, "step")), cx, a, task_by(a, from), task_all(a, from), q)
+    case False{}:
+      task_err(o, a, cx, FL.TASKS_OFF())
+
 # `from`: the agent that asked (an agent's request), never him: only his
 # gesture (TAHim) acts as him, and may change any work
 def req_task(-o: S.St, +cx: X.Cx<o>, +a: TAsk, +from: String, +q: J.Json) -> X.Cx<o>:
-  req_task.verb(o, task_verb(K.get_s(q, "step")), cx, a, task_by(a, from), task_all(a, from), q)
+  req_task.gate(o, FL.on(X.R.last(rr(o, cx)), FL.TASKS()), cx, a, from, q)
+
+# IFlags (hub/flags.bend): the flags on now, a runtime fact of R.last
+def flags_in(-o: S.St, +cx: X.Cx<o>, +on: List<&2, String>) -> X.Cx<o>:
+  set_r(o, cx, X.R.with_last(rr(o, cx), FL.set(X.R.last(rr(o, cx)), on)))
 
 def cmd_tag(+c: String) -> Cmd:
   Bool.pick(Cmd, String.eq(c, "send"), CSend{},
@@ -5231,6 +5248,8 @@ def dispatch(-o: S.St, +cx: X.Cx<o>, +i: GI.In) -> X.Cx<o>:
       req_task(o, cx, TAHim{}, M.USER(), req)
     case GI.IWorkMove{+card, +art, +works, +page}:
       work_move(o, task_flag(works, S.St.works(st(o, cx))), cx, card, art, page)
+    case GI.IFlags{+on}:
+      flags_in(o, cx, on)
     case GI.IPageWaits{+works, +ns}:
       page_waits.in(o, Nat.is_eq(List.length(&2, String, works), List.length(&2, Nat, ns)), cx, works, ns)
     case GI.IInterrupt{+agent}:

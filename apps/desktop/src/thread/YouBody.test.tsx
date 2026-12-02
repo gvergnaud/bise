@@ -36,6 +36,8 @@ function setup() {
   const cmds: CoreCmd[] = [];
   const port: CorePort = { send: (c) => cmds.push(c), onEvent: () => () => undefined, onState: () => () => undefined, state: () => Promise.resolve('up') };
   const store = new Store(port);
+  // the feature flag tasks on (docs/flags.md: off, its default, no task surface)
+  store.apply({ ev: 'flags', on: ['tasks'] });
   store.setCore('up');
   replay(store);
   return { store, cmds };

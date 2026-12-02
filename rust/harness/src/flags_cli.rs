@@ -59,9 +59,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn no_flag_today_says_so_and_still_names_a_bad_line() {
+    fn each_flag_says_its_value_and_source_and_a_bad_line_is_named() {
         let mut raw = Raw::default();
-        assert_eq!(render(&raw, Flag::ALL), "no flags: every feature of this bise is released");
+        assert_eq!(render(&raw, &[]), "no flags: every feature of this bise is released");
+        assert!(render(&raw, Flag::ALL).starts_with("tasks  off  default"), "{}", render(&raw, Flag::ALL));
+        raw.config.insert("tasks".into(), true);
+        assert!(render(&raw, Flag::ALL).starts_with("tasks  on   config.toml"), "{}", render(&raw, Flag::ALL));
         raw.config_bad.push("config.toml: flags.odd = \"yes\" is not true or false, skipped".into());
         raw.env = Some("x=on,zz".into());
         let t = render(&raw, Flag::ALL);

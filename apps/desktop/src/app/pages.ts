@@ -69,6 +69,8 @@ export interface PagesCtx {
   readonly route: Route;
   /** settings' own pages (settings/pages.tsx PAGES) */
   readonly settings: readonly { readonly id: string; readonly title: string }[];
+  /** the feature flag tasks is on (docs/flags.md): off, no Board page */
+  readonly tasks?: boolean;
 }
 
 
@@ -109,7 +111,7 @@ export function appPages(c: PagesCtx): SearchPage[] {
       }
   // the tasks Board, reachable at every width (tasks-ux m_65804, designer m_65852): the project in
   // view's, else every project's
-  out.push({ id: 'tasks', name: tasks.board_title, words: ['board', 'tasks', 'kanban'], glyph: '▦', key: '', go: { board: here ?? '' }, ...(here === undefined ? {} : { of: pname(here) }) });
+  if (c.tasks === true) out.push({ id: 'tasks', name: tasks.board_title, words: ['board', 'tasks', 'kanban'], glyph: '▦', key: '', go: { board: here ?? '' }, ...(here === undefined ? {} : { of: pname(here) }) });
   if (c.route.screen === 'thread')
     for (const r of rules)
       if ('agent' in r) {

@@ -47,6 +47,8 @@ function world(works: WorkRow[]) {
   (window as unknown as { bise: unknown }).bise = { notify: { listed: () => undefined, state: () => Promise.resolve('granted'), onState: () => () => undefined } };
   Object.defineProperty(window, 'innerWidth', { value: 1440, configurable: true });
   const store = new Store(port);
+  // the feature flag tasks on (docs/flags.md: off, its default, no task surface)
+  store.apply({ ev: 'flags', on: ['tasks'] });
   store.setCore('up');
   store.apply(projects(row({ project: HOME, name: 'bise', home: true }), row({ project: P, name: 'harness' })));
   store.apply(ev('agents', { project: P, agents: [agent('main', { main: true })] }));

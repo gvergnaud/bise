@@ -33,6 +33,8 @@ export interface FactReads {
   readonly artifacts: (project: string) => readonly Artifact[];
   /** a task's name by its id (an artifact's Remove from <task>); none: its id */
   readonly taskName?: (project: string, id: string) => string | undefined;
+  /** the feature flag tasks is on (docs/flags.md): off, no Move to task… rows */
+  readonly tasksOn?: () => boolean;
   readonly processes: (project: string) => readonly Proc[];
   readonly scheduled: (project: string) => readonly ScheduledTask[];
   readonly pinned: (project: string, agent: string) => boolean;
@@ -55,7 +57,7 @@ export function factsOf(e: Entity, r: FactReads): MenuFacts {
     case 'artifact': {
       const row = r.artifacts(e.project).find((a) => a.id === e.id);
       const tasks = (row?.works ?? []).map((w) => r.taskName?.(e.project, w) ?? w);
-      return { e, row, pinned: r.pinnedThing('artifact', e.project, e.id), tasks };
+      return { e, row, pinned: r.pinnedThing('artifact', e.project, e.id), tasks, taskMoves: r.tasksOn?.() ?? false };
     }
     case 'process':
       return { e, row: r.processes(e.project).find((p) => p.agent === e.agent && p.id === e.id), pinned: r.pinnedThing('process', e.project, procPinId(e.agent, e.id)) };
@@ -95,6 +97,7 @@ function readsOf(store: Store): FactReads {
     agents: (p) => store.agents(p),
     artifacts: (p) => store.artifacts(p),
     taskName: (p, id) => store.works(p).works.find((w) => w.id === id)?.name,
+    tasksOn: () => store.flagOn('tasks'),
     processes: (p) => store.processes(p),
     scheduled: (p) => store.scheduled(p),
     pinned: (p, a) => isPinned(pinsOf(store.prefs() as Prefs | null), p, a),

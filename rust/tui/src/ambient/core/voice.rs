@@ -124,6 +124,7 @@ impl Core {
         self.setup_tick();
         self.tick_computer(now);
         self.tick_usage(now);
+        self.tick_flags();
     }
 
     /// The usage counts written every 5 minutes and at a new UTC day (core/usage.rs).

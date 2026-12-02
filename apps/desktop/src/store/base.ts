@@ -151,6 +151,11 @@ export class StoreBase {
     this.emit(key);
   }
 
+  /** @internal for apply.ts: the keys of the slices held that start with `prefix` */
+  sliceKeys(prefix: string): string[] {
+    return [...this.slices.keys()].filter((k) => k.startsWith(prefix));
+  }
+
   protected slice<T>(key: string, empty: T): T {
     return (this.slices.get(key) as T | undefined) ?? empty;
   }

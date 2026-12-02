@@ -34,7 +34,7 @@ import type {
   UpdateEv,
 } from "@/proto";
 import type { CoreState } from "@/shared/api";
-import type { BiseUpdate, GuideTarget, Proc } from "@/proto";
+import type { BiseUpdate, Flag, GuideTarget, Proc } from "@/proto";
 import {
   type Away,
   type BranchesList,
@@ -243,9 +243,16 @@ export class StoreReads extends StoreBase {
   scheduled(project: string): readonly ScheduledTask[] {
     return this.slice(`scheduled:${project}`, EMPTY);
   }
-  /** the project's tasks (HubEv works) and its folded ones; none until the hub said */
+  /** the project's tasks (HubEv works) and its folded ones; none until the hub said, and none
+   * while the feature flag tasks is off (docs/flags.md: every task surface reads them here) */
   works(project: string): Works {
+    if (!this.flagOn("tasks")) return NO_WORKS;
     return this.slice<Works>(`works:${project}`, NO_WORKS);
+  }
+
+  /** docs/flags.md: whether feature flag `f` is on for this Mac; before the core's `flags`, its default (off) */
+  flagOn(f: Flag): boolean {
+    return this.slice<readonly Flag[]>("flags", []).includes(f);
   }
   /** the project's scheduled event came (its list is the hub's, even empty) */
   scheduledCame(project: string): boolean {
