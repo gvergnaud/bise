@@ -5,4 +5,5 @@
 # release's checks run is green") when a recorded run after its since meets it; any other one
 # 14 days after its since, or at "until YYYY-MM-DD" in its why. Expired: red in its owner's quick
 # gate until the line goes (fixed) or is renewed (a fresh since, why and until).
+notify	a2b51f431	release-reds	load flake: red in the Gemini patch's tag checks (desktop-v2026.11.18) on a2b51f431 ('what already waited at start never knocks': toEqual, fixture card 924 posted at start), 34/35 green; green alone 2/2 on the same sha and build (5 s); remove once a release's checks run is green (main removes it)
 
