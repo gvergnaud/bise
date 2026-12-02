@@ -86,3 +86,7 @@ def restart_note(+id: String, +name: String) -> String:
 # the same, when main restarted it
 def restart_note_main(+id: String, +name: String) -> String:
   String.concat(["main restarted task `", id, "` (", name, "): go on with it, or say with sb report why it waits."])
+
+# what `sb task` (an agent's, or his gesture) answers while tasks is off
+def tasks_off() -> String:
+  "sb task: tasks are off in this bise (feature flag tasks; docs/flags.md)"

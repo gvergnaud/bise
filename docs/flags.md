@@ -38,8 +38,10 @@ gesture) with a word and puts no task context in a delivery
 prompts carry no `sb task` row and main's state no `<open_tasks>`; the
 app shows no Tasks section, Board or Task tab, task chip, palette row or
 Move to task… menu (the store's `works()` reads empty, `useFlag`). The
-works already recorded stay on disk as they were, and come back whole
-when it turns on: a flip deletes nothing (law a_flip_never_deletes_a_work).
+works already recorded stay on disk as they were (his data: a turn still
+carries the works it serves, never shown while off), and come back whole
+when it turns on: a flip deletes nothing (law a_flip_never_deletes_a_work,
+architect m_68264).
 The hub and the app read the flags at their start: a flip takes `bise
 restart`.
 
@@ -68,8 +70,9 @@ server fetch):
   in `R.last`), the gate in `core.bend`, laws `bend/laws/flags.bend` and
   proofs `bend/proofs/flags.bend`. A core with no flags input has every
   flag at its default.
-- **the hub**: `rust/switchboard/src/daemon/flags.rs` reads the flags at its
-  boot and sends them to sb-core before any client; `core_photo.rs`
+- **the hub**: `rust/switchboard/src/daemon/flags.rs` reads the flags
+  (`bise_home::flags::on`, the app core's read too; `Hub::flags_on` owns
+  them after) at its boot and sends them to sb-core before any client; `core_photo.rs`
   `resend_flags()` sends them again right after the `Link::Init` of an
   sb-core it revived (architect m_66560).
 - **main's prompt**: `CmdDoc.flag` drops a command's rows when its flag is

@@ -3,7 +3,7 @@
 //! `bend/hub/gen/words.bend` (rust/proto/tests/core_gen.rs: one def per
 //! word, its holes as String arguments) so sb-core never spells English
 //! inline. sb-core's older inline words (GO_ON, the pause notes,
-//! TASKS_OFF, task_err's, `[report: `) move here one at a time. No plural
+//! task_err's, `[report: `) move here one at a time. No plural
 //! form here: the generator refuses one.
 
 crate::words! { core:
@@ -49,4 +49,7 @@ crate::words! { core:
     restart_note(id, name) = "The user restarted task `{id}` ({name}): go on with it, or say with sb report why it waits.";
     /// the same, when main restarted it
     restart_note_main(id, name) = "main restarted task `{id}` ({name}): go on with it, or say with sb report why it waits.";
+    // ---- the feature flag tasks off (hub/flags.bend, docs/flags.md)
+    /// what `sb task` (an agent's, or his gesture) answers while tasks is off
+    tasks_off = "sb task: tasks are off in this bise (feature flag tasks; docs/flags.md)";
 }

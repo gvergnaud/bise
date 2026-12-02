@@ -1,6 +1,7 @@
 //! Feature flags' reads (docs/flags.md, architect m_67929): the machine's
 //! part, with no protocol type (bise_proto::flags resolves what this
-//! returns). Nothing is fetched: the only sources are `BISE_FLAG` and the
+//! returns; [`on`] reads and resolves at once, for the hub and the app
+//! core). Nothing is fetched: the only sources are `BISE_FLAG` and the
 //! `[flags]` table of his `config.toml` ([`config_flags`]), read only.
 
 use std::collections::BTreeMap;
@@ -50,6 +51,18 @@ pub struct Raw {
 pub fn read(home: &Home, env: Option<String>) -> Raw {
     let (config, config_bad) = config_flags(&home.config_file());
     Raw { env, config, config_bad }
+}
+
+/// The flags on for these reads (bise_proto::flags::resolve).
+pub fn on_of(raw: &Raw) -> Vec<bise_proto::flags::Flag> {
+    bise_proto::flags::on(&bise_proto::flags::Inputs::read(raw.env.as_deref(), raw.config.clone()))
+}
+
+/// The flags on for this home now: `BISE_FLAG` (`env`), then its
+/// config.toml, then each flag's default. The hub's boot and the app
+/// core's start read them here.
+pub fn on(home: &Home, env: Option<String>) -> Vec<bise_proto::flags::Flag> {
+    on_of(&read(home, env))
 }
 
 #[cfg(test)]

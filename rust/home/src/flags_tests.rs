@@ -42,3 +42,16 @@ fn read_gives_every_source_and_writes_nothing() {
     assert_eq!(names, vec![std::ffi::OsString::from("config.toml")], "no id, no cache: nothing is fetched");
     let _ = std::fs::remove_dir_all(d);
 }
+
+#[test]
+fn tasks_is_off_unless_config_or_env_turn_it_on() {
+    use bise_proto::flags::Flag;
+    let (h, d) = temp("on");
+    assert_eq!(on(&h, None), vec![], "no file: its default, off");
+    let p = h.config_file();
+    std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+    std::fs::write(&p, "[flags]\ntasks = true\n").unwrap();
+    assert_eq!(on(&h, None), vec![Flag::Tasks], "his config.toml");
+    assert_eq!(on(&h, Some("tasks=off".into())), vec![], "BISE_FLAG over config.toml");
+    let _ = std::fs::remove_dir_all(d);
+}

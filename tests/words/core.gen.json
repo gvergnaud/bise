@@ -134,5 +134,10 @@
     ],
     "one": null,
     "text": "main restarted task `{id}` ({name}): go on with it, or say with sb report why it waits."
+  },
+  "core.tasks_off": {
+    "args": [],
+    "one": null,
+    "text": "sb task: tasks are off in this bise (feature flag tasks; docs/flags.md)"
   }
 }
