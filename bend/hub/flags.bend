@@ -54,7 +54,3 @@ def on(xs: List<&2, X.Kv>, +name: String) -> Bool:
 # `c`): none for main, none while tasks is off
 def task_ctx(+on: Bool, +is_main: Bool, c: String) -> String:
   Bool.pick(String, Bool.or(is_main, Bool.not(on)), "", c)
-
-# what `sb task` says when the task center is off
-def TASKS_OFF() -> String:
-  "sb task: tasks are off in this bise (feature flag tasks; docs/flags.md)"

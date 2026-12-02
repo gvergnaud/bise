@@ -8,6 +8,8 @@ import ../hub/core.bend as HC
 import ../hub/cx.bend as HX
 import ../hub/flags.bend as HFL
 import ../hub/disk.bend as HDK
+# sb-core reads its words by their area's name (tests/words_read_check.py)
+import ../hub/gen/words.bend as core
 
 # LAW: with the flag tasks off, `sb task` (an agent's request, or his
 # gesture in the app) is refused with a word, whatever its verb, and
@@ -18,7 +20,7 @@ law tasks_off_refuses_task_verbs:
   for +a: HC.TAsk
   for +from: String
   for +q: J.Json
-  {HC.req_task.gate(o, False{}, cx, a, from, q) == HC.task_err(o, a, cx, HFL.TASKS_OFF()) : HX.Cx<o>}
+  {HC.req_task.gate(o, False{}, cx, a, from, q) == HC.task_err(o, a, cx, core.tasks_off()) : HX.Cx<o>}
 
 # LAW: a flip of the flags (IFlags) changes only the runtime: the hub's
 # state (its works included) and the step's effects stay as they were,

@@ -2946,20 +2946,20 @@ fn bench_step() {
     // every context from nothing (before contexts.rs, at each input)
     let t0 = std::time::Instant::now();
     for _ in 0..10 {
-        let _ = crate::contexts::fresh(&h.st, env.now, &h.models, h.tasks_on());
+        let _ = crate::contexts::fresh(&h.st, env.now, &h.models, h.flag_on(bise_proto::flags::Flag::Tasks));
     }
     eprintln!("contexts from nothing: {:?}", t0.elapsed() / 10);
     // the kept ones (contexts.rs), with no change, then after an activity
     let mut c = crate::contexts::Contexts::default();
-    c.refresh(&h.st, env.now, &h.models, h.tasks_on());
+    c.refresh(&h.st, env.now, &h.models, h.flag_on(bise_proto::flags::Flag::Tasks));
     let t0 = std::time::Instant::now();
     for i in 0..10 {
         let a = active[i % active.len()].clone();
         h.set_activity(&a, env.now, format!("tool #{} bash : echo {}", i, i));
-        c.refresh(&h.st, env.now, &h.models, h.tasks_on());
+        c.refresh(&h.st, env.now, &h.models, h.flag_on(bise_proto::flags::Flag::Tasks));
     }
     eprintln!("refresh_contexts after an activity: {:?}", t0.elapsed() / 10);
-    let fresh = crate::contexts::fresh(&h.st, env.now, &h.models, h.tasks_on());
+    let fresh = crate::contexts::fresh(&h.st, env.now, &h.models, h.flag_on(bise_proto::flags::Flag::Tasks));
     for (n, text) in &fresh {
         assert_eq!(c.text(n), Some(text.as_str()), "{n}: the kept context is the fresh one");
     }
@@ -3052,7 +3052,7 @@ fn bench_byte_equal() {
     let seen = |what: &str, h: &mut Hub, now: u64| {
         let snap = format!("{:?}", h.snapshot(now));
         let mut parts = vec![snap];
-        for (n, text) in crate::contexts::fresh(&h.st, now, &h.models, h.tasks_on()) {
+        for (n, text) in crate::contexts::fresh(&h.st, now, &h.models, h.flag_on(bise_proto::flags::Flag::Tasks)) {
             parts.push(format!("context {n}\n{text}"));
         }
         for n in h.st.order.clone() {

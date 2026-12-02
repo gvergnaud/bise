@@ -44,4 +44,6 @@ export const core = {
   restart_note: (a: { id: string | number; name: string | number }): string => "The user restarted task `" + String(a.id) + "` (" + String(a.name) + "): go on with it, or say with sb report why it waits.",
   /** the same, when main restarted it */
   restart_note_main: (a: { id: string | number; name: string | number }): string => "main restarted task `" + String(a.id) + "` (" + String(a.name) + "): go on with it, or say with sb report why it waits.",
+  /** what `sb task` (an agent's, or his gesture) answers while tasks is off */
+  tasks_off: "sb task: tasks are off in this bise (feature flag tasks; docs/flags.md)",
 } as const;

@@ -7,6 +7,7 @@
 //! writes to a REPL itself (daemon/contexts.rs).
 
 use super::{Effect, Fx, Hub};
+use bise_proto::flags::Flag;
 
 impl Hub {
     /// At every input (Hub::handle): the contexts are pending; built now
@@ -22,7 +23,7 @@ impl Hub {
     /// The pending contexts built: the changed ones as `Context` effects
     /// (none when nothing is pending).
     pub fn contexts_flush(&mut self, now: u64) -> Fx {
-        let texts = self.contexts.flush(&self.st, now, &self.models, self.tasks_on());
+        let texts = self.contexts.flush(&self.st, now, &self.models, self.flag_on(Flag::Tasks));
         texts.into_iter().map(|(agent, text)| Effect::Context { agent, text }).collect()
     }
 
@@ -31,10 +32,16 @@ impl Hub {
         self.contexts.pending()
     }
 
-    /// The feature flag tasks is on, as last sent to sb-core (docs/flags.md;
-    /// none sent yet: its default, off).
-    pub fn tasks_on(&self) -> bool {
-        self.flags_on.as_ref().is_some_and(|on| on.iter().any(|f| f == bise_proto::flags::Flag::Tasks.name()))
+    /// The feature flags on, as last sent to sb-core (docs/flags.md; none
+    /// sent yet: none, every flag at its default, off). Hub.flags_on is
+    /// their one owner.
+    pub fn flags_on(&self) -> Vec<Flag> {
+        self.flags_on.iter().flatten().filter_map(|n| Flag::of_name(n)).collect()
+    }
+
+    /// Whether feature flag `f` is on (see [`Hub::flags_on`]).
+    pub fn flag_on(&self, f: Flag) -> bool {
+        self.flags_on().contains(&f)
     }
 }
 
@@ -91,7 +98,7 @@ mod tests {
         }
         let now = t.env.now;
         t.hub.contexts_flush(now);
-        let fresh = crate::contexts::fresh(&t.hub.st, now, &t.hub.models, t.hub.tasks_on());
+        let fresh = crate::contexts::fresh(&t.hub.st, now, &t.hub.models, t.hub.flag_on(bise_proto::flags::Flag::Tasks));
         assert!(!fresh.is_empty());
         for (name, text) in fresh {
             assert_eq!(t.hub.contexts.text(&name), Some(text.as_str()), "{name}");

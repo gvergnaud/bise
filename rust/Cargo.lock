@@ -197,6 +197,7 @@ dependencies = [
 name = "bise-home"
 version = "0.1.0"
 dependencies = [
+ "bise-proto",
  "libc",
  "serde_json",
  "toml",
