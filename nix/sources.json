@@ -1,13 +1,13 @@
 {
-  "version": "2026.11.19",
-  "id": "bb0b84d",
-  "built": "2026-11-19T07:45:20Z",
+  "version": "2026.11.25",
+  "id": "c0cdc4e",
+  "built": "2026-12-02T03:36:00Z",
   "aarch64-linux": {
-    "url": "https://github.com/gvergnaud/bise/releases/download/v2026.11.19/bise-bb0b84d-linux-arm64.tar.gz",
-    "sha256": "cf549f14ad0e01dc94b4885af97f31ddc51d66e6085a2dd1dbe3868bc51ced4d"
+    "url": "https://github.com/gvergnaud/bise/releases/download/v2026.11.25/bise-c0cdc4e-linux-arm64.tar.gz",
+    "sha256": "d3580075377c68548e79fccda9e3553c394bae5f6e326be05415f5aa33642bea"
   },
   "x86_64-linux": {
-    "url": "https://github.com/gvergnaud/bise/releases/download/v2026.11.19/bise-bb0b84d-linux-x86_64.tar.gz",
-    "sha256": "53e4e97800f969a9cfc964f2c9f920a0c32a25574b474b4d0c3b1a5a1471546e"
+    "url": "https://github.com/gvergnaud/bise/releases/download/v2026.11.25/bise-c0cdc4e-linux-x86_64.tar.gz",
+    "sha256": "71661d971c30f668657d7f68a7f25eb2597c7c6116c31d5b35d196f2472ce637"
   }
 }
