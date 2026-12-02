@@ -10,6 +10,7 @@ mod away;
 mod cmd;
 mod computer;
 mod dictate;
+mod flags;
 mod gauge;
 mod takes;
 mod usage;
@@ -351,6 +352,8 @@ pub struct Core {
     voice_off: bool,
     /// the app's usage counts (core/usage.rs): None, nothing is counted
     usage: Option<Usage>,
+    /// the feature flags went to the window (core/flags.rs)
+    flags_sent: bool,
 }
 
 impl Core {
@@ -407,6 +410,7 @@ impl Core {
             quiet: false,
             voice_off: false,
             usage: None,
+            flags_sent: false,
         }
     }
 

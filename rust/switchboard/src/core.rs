@@ -208,6 +208,10 @@ pub enum Input {
     /// (sb-core's page_waits; sent at boot before any client, then when
     /// the waiting set changes). `works` and `ns` go in pairs
     PageWaits { works: Vec<String>, ns: Vec<u64> },
+    /// feature flags (docs/flags.md): the names of the flags on, as the
+    /// shell resolved them (daemon/flags.rs; sent at boot before any
+    /// client)
+    Flags { on: Vec<String> },
     /// his pick on page tasks-fresh (architect m_66713): each work's
     /// linked PRs, open and merged, from the PR artifacts whose works hold
     /// it (daemon/pr_states.rs); the whole set, sb-core's `pr_states`
@@ -827,6 +831,10 @@ pub struct Hub {
     revive: Option<Revive>,
     /// Lines for main's feed from a revival, out at the next input.
     revived: Vec<String>,
+    /// The feature flags last sent to sb-core (`Input::Flags`, a runtime
+    /// fact it never journals): sent again to a revived sb-core, and read
+    /// by main's context (`<open_tasks>` only with tasks).
+    flags_on: Option<Vec<String>>,
     /// sb-core could not be brought back (no revival, or REVIVE_LIMIT
     /// restarts in REVIVE_WINDOW_MS): why. The daemon's loop stops on it.
     gave_up: Option<String>,
@@ -971,6 +979,7 @@ impl Hub {
             core_bin,
             revive: None,
             revived: Vec::new(),
+            flags_on: None,
             gave_up: None,
             error_told: false,
             said: None,
@@ -1775,6 +1784,12 @@ impl Hub {
             Input::WakeHit { id, text, rc, tail, after_ms } => self.wake_hit(&mut fx, env, id, &text, crate::wake::Hit { rc, tail, after_ms }),
             Input::Placed { name, ws, err } => self.core(&mut fx, env, None, In::Placed(ci::Placed { name, ws, err })),
             Input::PageWaits { works, ns } => self.core(&mut fx, env, None, In::PageWaits(ci::PageWaits { works, ns })),
+            Input::Flags { on } => {
+                // kept for a revived sb-core: its R (where the flags live) starts empty
+                self.flags_on = Some(on.clone());
+                self.contexts.pend();
+                self.core(&mut fx, env, None, In::Flags(ci::Flags { on }))
+            }
             Input::PrStates { works, open, merged } => self.core(&mut fx, env, None, In::PrStates(ci::PrStates { works, open, merged })),
             Input::Unplaced { name, snapshot, err } => self.core(&mut fx, env, None, In::Unplaced(ci::Unplaced { name, snapshot, err })),
             Input::ConfirmOpen { agent, text } => self.core(&mut fx, env, None, In::ConfirmOpen(ci::ConfirmOpen { agent, text })),

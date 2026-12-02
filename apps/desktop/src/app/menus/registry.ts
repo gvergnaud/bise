@@ -67,7 +67,7 @@ export type MenuFacts =
   | { readonly e: Of<'agent'>; readonly row: Agent | undefined; readonly pinned: boolean; readonly reply: boolean }
   | { readonly e: Of<'project'>; readonly row: ProjectRow | undefined }
   /** `tasks`: the names of its tasks, in its works' order (Remove from <task>) */
-  | { readonly e: Of<'artifact'>; readonly row: Artifact | undefined; readonly pinned?: boolean; readonly tasks?: readonly string[] }
+  | { readonly e: Of<'artifact'>; readonly row: Artifact | undefined; readonly pinned?: boolean; readonly tasks?: readonly string[]; readonly taskMoves?: boolean }
   | { readonly e: Of<'process'>; readonly row: Proc | undefined; readonly pinned?: boolean }
   | { readonly e: Of<'scheduled'>; readonly row: ScheduledTask | undefined; readonly pinned?: boolean }
   /** a panel tab: the menu of the thing in it (`inner`, none for Overview, New tab, a terminal) under its own items */
@@ -253,7 +253,8 @@ export function openWithSub(a: Artifact): PopupItem[] {
   return sub(menus.open_with, OPEN_IN_ICON, [...apps, ...mac, { type: 'separator' }, ...sub(menus.always_open({ ending: endingOf(first) }), '', always)]);
 }
 
-function artifactMenu(a: Artifact, pinned: boolean, names: readonly string[]): PopupItem[] {
+/** `moves`: the feature flag tasks is on (docs/flags.md): off, no Move to task… rows */
+function artifactMenu(a: Artifact, pinned: boolean, names: readonly string[], moves: boolean): PopupItem[] {
   const file = present(a.path) && a.gone !== true;
   // Move to task… (F9, spec tasks-ux m_65409): move, also add, and with 2+ tasks one Remove each
   const works = a.works ?? [];
@@ -262,7 +263,7 @@ function artifactMenu(a: Artifact, pinned: boolean, names: readonly string[]): P
     [pinItem(pinned)],
     openWithSub(a),
     [item('move-right', menus.move_right), item('new-window', menus.new_window)],
-    [item('move-task', tasks.move_to), item('also-task', tasks.move_also), ...remove],
+    when(moves, item('move-task', tasks.move_to), item('also-task', tasks.move_also), ...remove),
     when(file, item('quick-look', menus.quick_look), item('show-in-finder', menus.show_in_finder)),
     copySub([
       ...when(present(a.url), item('copy-link', menus.copy_link)),
@@ -310,7 +311,7 @@ export function menuOf(f: MenuFacts): PopupItem[] {
     }
     case 'artifact': {
       const a = f as Extract<MenuFacts, { e: Of<'artifact'> }>;
-      return a.row === undefined ? [] : artifactMenu(a.row, a.pinned === true, a.tasks ?? []);
+      return a.row === undefined ? [] : artifactMenu(a.row, a.pinned === true, a.tasks ?? [], a.taskMoves === true);
     }
     case 'process': {
       const p = f as Extract<MenuFacts, { e: Of<'process'> }>;

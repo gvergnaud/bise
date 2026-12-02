@@ -178,7 +178,7 @@ mod tests {
         assert_eq!(bise_proto::parts::words(&back), "what's running?", "his words alone");
         assert!(bise_proto::parts::via_fn(&back, false));
         // main's rule names the same line (prompts.rs)
-        assert!(crate::prompts::main_role("/w", "/t", "", true).contains("a `[from the capsule…]` line"));
+        assert!(crate::prompts::main_role("/w", "/t", "", true, &[]).contains("a `[from the capsule…]` line"));
         assert!(h("what's running?", "").is_empty() && h("hi", "tui").is_empty());
         assert!(h("/answer 3 1", "capsule").is_empty(), "never on a slash command");
         // fn space + tab: main starts an agent on it (ambient-lead m_6513)

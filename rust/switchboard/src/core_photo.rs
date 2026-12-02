@@ -76,6 +76,7 @@ impl Hub {
         if let Err(why) = self.restore(&slices, restored)? {
             drop(slices);
             self.try_raw(&Link::Init(cl::Init { workspace: self.workspace.clone() }).to_value())?;
+            self.resend_flags()?;
             return Ok(Rebuilt { skipped: self.replay_with(events, progress)?, photo: Err(why) });
         }
         let k = k.min(events.len());
@@ -158,6 +159,17 @@ impl Hub {
         Ok(())
     }
 
+    /// The feature flags last sent (docs/flags.md), to an sb-core just
+    /// initialized: R, where they live, is never journaled. None sent yet
+    /// (a boot before the shell's first read): nothing.
+    fn resend_flags(&mut self) -> Result<(), CoreError> {
+        if let Some(on) = self.flags_on.clone() {
+            use bise_proto::core::{input as ci, In};
+            self.try_raw(&In::Flags(ci::Flags { on }).to_value())?;
+        }
+        Ok(())
+    }
+
     /// Start sb-core and rebuild it: how (for hub.log), or why it failed.
     fn revive_once(&mut self) -> Result<String, CoreError> {
         let Some(r) = self.revive.as_mut() else { return Err(CoreError::GaveUp("no revival".into())) };
@@ -172,6 +184,9 @@ impl Hub {
             .map(|a| (a.name.clone(), a.run))
             .collect();
         self.try_raw(&Link::Init(cl::Init { workspace: self.workspace.clone() }).to_value())?;
+        // the feature flags first, as at boot (architect m_66560): runtime only, so
+        // the new sb-core hears them again before anything it handles
+        self.resend_flags()?;
         let rebuilt = self.rebuild(&events, from, &mut |_, _| {}, &mut |_, _| {})?;
         for (agent, run) in runs {
             self.try_raw(&force_run_input(&agent, run))?;

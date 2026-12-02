@@ -158,6 +158,12 @@ core_kinds! {
         /// any client, then when they change; it replaces the ones before
         /// (runtime only, R.pw)
         PageWaits = "page_waits" => IPageWaits { works: Strs, ns: Nats },
+        /// feature flags (docs/flags.md): the names of the flags that are
+        /// on, as the shell resolved them (bise_proto::flags). Sent at the
+        /// shell's boot before any client, and again right after the Init
+        /// of an sb-core it revived; it replaces the ones before (runtime
+        /// only, R.last, hub/flags.bend)
+        Flags = "flags" => IFlags { on: Strs },
         /// his pick on page tasks-fresh (architect m_66713): each work's
         /// linked PRs, from the PR artifacts whose works hold it: `open`
         /// (open, draft, changes requested) and `merged`, closed-unmerged

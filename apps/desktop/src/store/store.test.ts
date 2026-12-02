@@ -30,6 +30,20 @@ const entry = (
 ): Entry => ({ pos, at_ms: pos, kind, text });
 
 describe("store", () => {
+  it("reads no task while the feature flag tasks is off (its default), and the hub's tasks once it is on (docs/flags.md)", () => {
+    const { store } = fake();
+    const seen: number[] = [];
+    store.subscribe("works:p1", () => seen.push(1));
+    store.apply({ ev: "works", project: "p1", works: [{ id: "kb", name: "kb", by: "main", created_ms: 1, last_ms: 1, status: "working", agents: [] }], tombs: [] });
+    expect(store.flagOn("tasks")).toBe(false);
+    expect(store.works("p1").works).toEqual([]);
+    store.apply({ ev: "flags", on: ["tasks"] });
+    expect(store.works("p1").works.map((w) => w.id)).toEqual(["kb"]);
+    expect(seen.length).toBe(2); // the works, then the flip: a task surface follows it
+    store.apply({ ev: "flags", on: [] });
+    expect(store.works("p1").works).toEqual([]);
+  });
+
   it("drops the hub's plain line at its next hello, keeps a refused one (his m_22835)", () => {
     const { store } = fake();
     const hello = { ev: "welcome", project: P, proto: 1, workspace: "/w", name: "acme" } as const;

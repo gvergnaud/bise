@@ -3,14 +3,16 @@
 //! (RFC 0003 §5).
 
 use crate::cli::{self, Who};
+use bise_proto::flags::Flag;
 use crate::model::{Agent, Brief, Mode, Msg, MAIN, USER};
 
 /// The `sb` commands of an agent's prompt: the rows of cli::COMMANDS for
-/// everyone and for `role` (the CLI's usage comes from the same table).
-fn sb_commands(role: Who) -> String {
+/// everyone and for `role` (the CLI's usage comes from the same table);
+/// a row behind a feature flag only while `on` holds it (docs/flags.md).
+fn sb_commands(role: Who, on: &[Flag]) -> String {
     format!(
         "The `sb` command (run it with your bash tool) is how you reach the group:\n{}",
-        cli::command_list(&[Who::Everyone, role])
+        cli::command_list(&[Who::Everyone, role], on)
     )
 }
 
@@ -69,8 +71,8 @@ pub const BISE: &str = include_str!("../../../prompts/prompt-bise.txt");
 
 /// The role of the home hub's main, bise: main's role with bise's section
 /// and the workspace-without-git section in place of the Flow section.
-pub fn bise_role(workspace: &str, tmp: &str) -> String {
-    main_role(workspace, tmp, &format!("{}\n\n{}", BISE.trim(), crate::devflow::NO_GIT_SECTION), true)
+pub fn bise_role(workspace: &str, tmp: &str, on: &[Flag]) -> String {
+    main_role(workspace, tmp, &format!("{}\n\n{}", BISE.trim(), crate::devflow::NO_GIT_SECTION), true, on)
 }
 
 /// The temp folder line for the folder `tmp`.
@@ -112,8 +114,9 @@ const DESKTOP_ASK: &str = "\
 /// The role of `main` (appended to its system prompt); `tmp`: its temp
 /// folder (main writes its briefs there); `flow`: its Flow section
 /// (`devflow::main_section`, dev-flow §6); `desktop`: [`desktop_on`],
-/// read once when the prompt is built.
-pub fn main_role(workspace: &str, tmp: &str, flow: &str, desktop: bool) -> String {
+/// read once when the prompt is built; `on`: the feature flags on then
+/// (the task rows only with tasks: docs/flags.md).
+pub fn main_role(workspace: &str, tmp: &str, flow: &str, desktop: bool, on: &[Flag]) -> String {
     format!(
         "# Your role: `main`, the agent the user talks to\n\n\
 You are `main`, the permanent orchestrator of the bise workspace `{ws}`. \
@@ -159,8 +162,8 @@ Rules:\n\
 {flow}",
         ws = workspace,
         temp = temp_line(tmp),
-        cmds = sb_commands(Who::Everyone),
-        main_cmds = cli::command_list(&[Who::Main]),
+        cmds = sb_commands(Who::Everyone, on),
+        main_cmds = cli::command_list(&[Who::Main], on),
         msgs = messages(desktop),
         desk = if desktop { DESKTOP_RULES } else { "" },
         desk_ask = if desktop { DESKTOP_ASK } else { "" },
@@ -184,8 +187,9 @@ pub fn plain_place(agent: &Agent) -> String {
 
 /// The role of a task (appended to its system prompt); `tmp`: its temp
 /// folder; `place`: its working-directory line, by flow and place
-/// (`devflow::task_place`, dev-flow §6); `desktop`: [`desktop_on`].
-pub fn task_role(agent: &Agent, tmp: &str, place: &str, desktop: bool) -> String {
+/// (`devflow::task_place`, dev-flow §6); `desktop`: [`desktop_on`]; `on`:
+/// the feature flags on then.
+pub fn task_role(agent: &Agent, tmp: &str, place: &str, desktop: bool, on: &[Flag]) -> String {
     format!(
         "# Your role: task `{name}` in a bise workspace\n\n\
 You are the sub-agent of the task `{name}`. `main` is the orchestrator{parent}; the other tasks are your peers. \
@@ -212,7 +216,7 @@ Rules:\n\
         },
         place = place.trim(),
         temp = temp_line(tmp),
-        cmds = sb_commands(Who::Task),
+        cmds = sb_commands(Who::Task, on),
         msgs = messages(desktop),
         tone = TONE
     )
@@ -340,6 +344,9 @@ pub fn tagged(m: &Msg, text: &str, relation: &str) -> String {
 mod tests {
     use super::*;
 
+    /// today's prompts: the feature flag tasks on
+    const ON: &[Flag] = &[Flag::Tasks];
+
     const FLOW: &str = "## Flow\n\n- (the flow section)";
 
     fn msg() -> Msg {
@@ -367,7 +374,7 @@ mod tests {
         assert_eq!(text_kind(&tagged(&msg(), Q, "peer")), (CompKind::AgentMessage, vec!["docs".to_string()]));
         let his = Msg { from: USER.into(), plain: true, ..msg() };
         assert_eq!(text_kind(&tagged(&his, Q, "user")).0, CompKind::Words);
-        assert_eq!(text_kind(&main_role("/w", "/t", FLOW, true)).0, CompKind::Preamble);
+        assert_eq!(text_kind(&main_role("/w", "/t", FLOW, true, ON)).0, CompKind::Preamble);
         let st = crate::model::State::new("/w");
         let group = crate::board::Group::of(&st, 0, &crate::board::Models::new());
         assert_eq!(text_kind(&crate::board::task_context("docs", &group, &[])).0, CompKind::BiseState);
@@ -424,10 +431,10 @@ mod tests {
     fn a_task_knows_its_origin_is_context_only() {
         let mut st = crate::model::State::new("/w");
         st.test_task("t", "");
-        let r = task_role(&st.agents["t"], "/t", &plain_place(&st.agents["t"]), true);
+        let r = task_role(&st.agents["t"], "/t", &plain_place(&st.agents["t"]), true, ON);
         assert!(r.contains("sb inspect main --origin"));
         // BISE-233: past work is searchable
-        for r in [r.as_str(), main_role("/w", "/t", FLOW, true).as_str()] {
+        for r in [r.as_str(), main_role("/w", "/t", FLOW, true, ON).as_str()] {
             assert!(r.contains("refers to past work") && r.contains("sb history"));
         }
         assert!(r.contains("sb show <agent>#<pos>"));
@@ -442,10 +449,10 @@ mod tests {
         st.test_task("t", "");
         let line = "Your temp folder is `/h/agents/t/tmp` (`$TMPDIR`): use it for scratch files, never `/tmp`. It is deleted when you are dropped.";
         assert_eq!(temp_line("/h/agents/t/tmp"), line);
-        for r in [task_role(&st.agents["t"], "/h/agents/t/tmp", &plain_place(&st.agents["t"]), true), main_role("/w", "/h/agents/t/tmp", FLOW, true)] {
+        for r in [task_role(&st.agents["t"], "/h/agents/t/tmp", &plain_place(&st.agents["t"]), true, ON), main_role("/w", "/h/agents/t/tmp", FLOW, true, ON)] {
             assert_eq!(r.matches(line).count(), 1);
         }
-        assert!(task_role(&st.agents["t"], "/x", &plain_place(&st.agents["t"]), true).contains("Your bash tool already runs there.\nYour temp folder is `/x`"));
+        assert!(task_role(&st.agents["t"], "/x", &plain_place(&st.agents["t"]), true, ON).contains("Your bash tool already runs there.\nYour temp folder is `/x`"));
     }
 
     /// bise desktop S2 (architect m_8474): the home hub's main is bise. It
@@ -456,7 +463,7 @@ mod tests {
     /// there once, no Flow section; a repo's main never reads bise's text.
     #[test]
     fn the_home_hubs_main_is_bise_and_forwards_his_words_by_reference() {
-        let r = bise_role("/home/bise", "/t");
+        let r = bise_role("/home/bise", "/t", ON);
         for needle in [
             "On this hub you are **bise**",
             "`sb project list`",
@@ -473,8 +480,8 @@ mod tests {
         }
         assert_eq!(r.matches("## Workspace").count(), 1);
         assert!(r.contains("plain folder without git") && !r.contains("## Flow"));
-        assert!(!main_role("/w", "/t", FLOW, true).contains("You are bise"));
-        assert!(!main_role("/w", "/t", crate::devflow::NO_GIT_SECTION, true).contains("You are bise"));
+        assert!(!main_role("/w", "/t", FLOW, true, ON).contains("You are bise"));
+        assert!(!main_role("/w", "/t", crate::devflow::NO_GIT_SECTION, true, ON).contains("You are bise"));
         // the id the prompt points at is the one bise's main reads (architect
         // m_8525): user_message renders <user_message id="m_<n>"…> for it
         let shown = user_message(&Msg { id: 12, from: USER.into(), ..msg() }, "why does p99 rise");
@@ -490,7 +497,7 @@ mod tests {
     /// for pages points to the built-in skill and the publish command.
     #[test]
     fn main_shows_long_or_structured_answers_as_a_page() {
-        let r = main_role("/w", "/t", FLOW, true);
+        let r = main_role("/w", "/t", FLOW, true, ON);
         assert!(r.contains("Show it as a page instead of a long reply"));
         assert!(r.contains("`bise-pages` skill") && r.contains("sb page publish"));
         assert!(r.contains("a draft of something that leaves"));
@@ -547,7 +554,7 @@ mod tests {
     fn tests_run_on_fake_data_never_the_users_accounts() {
         let mut st = crate::model::State::new("/w");
         st.test_task("t", "");
-        let (task, main) = (task_role(&st.agents["t"], "/t", &plain_place(&st.agents["t"]), true), main_role("/w", "/t", FLOW, true));
+        let (task, main) = (task_role(&st.agents["t"], "/t", &plain_place(&st.agents["t"]), true, ON), main_role("/w", "/t", FLOW, true, ON));
         assert!(task.contains("- Tests, QA, demos and experiments run on fake data: fake providers and connectors, fixtures, throwaway accounts and hubs."));
         assert!(task.contains("his browser and its logins through computer use, his real main) unless the user asks for that one run"));
         assert!(task.contains("A throwaway hub does not get his connectors."));
@@ -560,7 +567,7 @@ mod tests {
 
     #[test]
     fn main_corrects_by_talking_never_by_undo() {
-        let r = main_role("/w", "/t", FLOW, true);
+        let r = main_role("/w", "/t", FLOW, true, ON);
         assert!(r.contains("There is no undo"));
         assert!(r.contains("the user changed their mind: <the new decision>, not <the old one>."));
         assert!(r.contains("told <task>: <the new decision>, you changed your mind."));
@@ -569,7 +576,7 @@ mod tests {
 
     #[test]
     fn main_speaks_as_i_routes_summarizes_and_says_why() {
-        let r = main_role("/w", "/t", FLOW, true);
+        let r = main_role("/w", "/t", FLOW, true, ON);
         assert!(r.contains("Speak as \"i\""));
         assert!(r.contains("on it: auth-fix takes the safari bug, release takes the note."));
         assert!(r.contains("ONE summary line for the whole burst"));
@@ -587,7 +594,7 @@ mod tests {
         assert!(TONE.ends_with("- Reply in the user's language."));
         let mut st = crate::model::State::new("/w");
         st.test_task("t", "");
-        let (task, main) = (task_role(&st.agents["t"], "/t", &plain_place(&st.agents["t"]), true), main_role("/w", "/t", FLOW, true));
+        let (task, main) = (task_role(&st.agents["t"], "/t", &plain_place(&st.agents["t"]), true, ON), main_role("/w", "/t", FLOW, true, ON));
         for r in [&task, &main] {
             assert_eq!(r.matches(TONE).count(), 1);
             assert_eq!(r.matches("Reply in the user's language").count(), 1);
@@ -612,7 +619,7 @@ mod tests {
     /// where they get buried; a chat answer withdraws the notification.
     #[test]
     fn main_notifies_its_own_blocking_questions() {
-        let r = main_role("/w", "/t", FLOW, true);
+        let r = main_role("/w", "/t", FLOW, true, ON);
         assert!(r.contains("- Your own question that blocks on the user (a decision only they can make, an approval such as posting in public, a go or no-go): put it in their inbox with `sb notify \"<question>\"`"));
         assert!(r.contains("the choices on its own last lines (`1. post it`, `2. not yet`) so one key answers"));
         assert!(r.contains("A quick clarification in a live conversation, or a question that blocks nothing, stays in the chat."));
@@ -622,7 +629,7 @@ mod tests {
         assert!(r.contains("Bad: `7 drafts wait for you") && r.contains("never `1. done` for a decision"));
         let mut st = crate::model::State::new("/w");
         st.test_task("t", "");
-        let t = task_role(&st.agents["t"], "/t", &plain_place(&st.agents["t"]), true);
+        let t = task_role(&st.agents["t"], "/t", &plain_place(&st.agents["t"]), true, ON);
         assert!(t.contains("A question for the user is read alone in his inbox: write it whole"));
         // card-links (main m_27429): a question about what it made links it
         assert!(t.contains("goes on its page as a `question` block, which makes his notification linked to it, so one click opens it. Asked to main instead, name it by its id"));
@@ -636,13 +643,29 @@ mod tests {
     fn the_prompts_list_the_cli_commands() {
         let mut st = crate::model::State::new("/w");
         st.test_task("t", "");
-        let (task, main) = (task_role(&st.agents["t"], "/t", &plain_place(&st.agents["t"]), true), main_role("/w", "/t", FLOW, true));
+        let (task, main) = (task_role(&st.agents["t"], "/t", &plain_place(&st.agents["t"]), true, ON), main_role("/w", "/t", FLOW, true, ON));
         for c in cli::COMMANDS {
             let line = format!("- `{}` — {}", c.syntax, c.doc);
             assert_eq!(task.contains(&line), c.who != Who::Main, "task: {}", c.syntax);
             assert_eq!(main.contains(&line), c.who != Who::Task, "main: {}", c.syntax);
             assert!(cli::usage().contains(c.syntax), "usage: {}", c.syntax);
         }
+    }
+
+    /// The feature flag tasks off (its default, docs/flags.md): no `sb task`
+    /// row and no word of `sb task` in main's or a task's prompt; on, both
+    /// rows (main makes and ticks tasks only from these lines).
+    #[test]
+    fn tasks_off_drops_every_sb_task_line() {
+        let mut st = crate::model::State::new("/w");
+        st.test_task("t", "");
+        let off = [task_role(&st.agents["t"], "/t", &plain_place(&st.agents["t"]), true, &[]), main_role("/w", "/t", FLOW, true, &[]), bise_role("/home/bise", "/t", &[])];
+        for r in &off {
+            assert!(!r.contains("sb task "), "{r}");
+            assert!(!r.contains("open_tasks"), "{r}");
+        }
+        assert!(main_role("/w", "/t", FLOW, true, ON).contains("sb task new"));
+        assert!(main_role("/w", "/t", FLOW, true, ON).contains("sb task done|reopen"));
     }
 
     #[test]
@@ -671,7 +694,7 @@ mod tests {
     #[test]
     fn a_plain_projects_main_prompt_is_mains_but_its_command_rows() {
         let main = include_str!("testdata/prompts/main_role_28cd0f46.txt");
-        let now = main_role("/w", "/t", &crate::devflow::main_section(None, None), false);
+        let now = main_role("/w", "/t", &crate::devflow::main_section(None, None), false, ON);
         let rest = |t: &str| t.lines().filter(|l| row_cmd(l).is_none()).collect::<Vec<_>>().join("\n");
         assert_eq!(rest(&now), rest(main), "only command rows differ from main's");
         let rows = |t: &str| t.lines().filter(|l| row_cmd(l).is_some()).map(String::from).collect::<std::collections::BTreeSet<_>>();
@@ -689,7 +712,7 @@ mod tests {
     #[test]
     fn a_desktop_projects_main_prompt_is_ambient_apps() {
         assert!(desktop_on(true, false) && desktop_on(false, true) && desktop_on(true, true) && !desktop_on(false, false));
-        assert_eq!(main_role("/w", "/t", &crate::devflow::main_section(None, None), true), include_str!("testdata/prompts/main_role_desktop.txt"));
-        assert_eq!(main_role("/w", "/t", crate::devflow::NO_GIT_SECTION, true), include_str!("testdata/prompts/main_role_desktop_nogit.txt"));
+        assert_eq!(main_role("/w", "/t", &crate::devflow::main_section(None, None), true, ON), include_str!("testdata/prompts/main_role_desktop.txt"));
+        assert_eq!(main_role("/w", "/t", crate::devflow::NO_GIT_SECTION, true, ON), include_str!("testdata/prompts/main_role_desktop_nogit.txt"));
     }
 }

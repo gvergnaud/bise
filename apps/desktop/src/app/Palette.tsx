@@ -12,7 +12,7 @@
 import { useCoverWhile } from '@/ds';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
-import { useCoreEvent, useIndex, useProjects, useStore } from '@/store';
+import { useCoreEvent, useFlag, useIndex, useProjects, useStore } from '@/store';
 import { caretAtEnd, keep, useKeptText } from '@/app/keep';
 import type { Ev } from '@/store/store';
 import { flatHits, marks, nextScope, SCOPES, searchList, type Hit, type Scope, type SearchList } from '@/search/rank';
@@ -112,6 +112,8 @@ export function Palette({ onClose }: { onClose: () => void }) {
   const goArtifact = useGoArtifact();
   const projects = useProjects();
   const index = useIndex();
+  // the feature flag tasks (docs/flags.md): off, no Board page (its task rows: store.works is empty)
+  const tasksOn = useFlag('tasks');
   const now = useNow();
   // kept across a reload or an update swap (amb-win's keep, lead m_11756): dropped once used or on esc
   const [q, setQ, dropQ] = useKeptText('palette');
@@ -138,10 +140,10 @@ export function Palette({ onClose }: { onClose: () => void }) {
       taskLine: (p, w) => lineAt({ project: p, projectName: p, w }, now),
     });
     // the app's pages by name (ambient-lead m_21499): the in-view project's first, the in-view agent's log
-    return { ...d, pages: appPages({ projects: d.projects, route, settings: PAGES }) };
+    return { ...d, pages: appPages({ projects: d.projects, route, settings: PAGES, tasks: tasksOn }) };
     // version: a held project's agents, cards, artifacts or tasks changed; now: a task's line
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [projects, index, store, version, route, now]);
+  }, [projects, index, store, version, route, now, tasksOn]);
   const list = useMemo(() => searchList(data, q, scope, now), [data, q, scope, now]);
   const hits = useMemo(() => flatHits(list), [list]);
   // a sentence (main m_12973): 'ask bise' is the first row, ⏎ asks; the hits come one row down

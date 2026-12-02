@@ -16,15 +16,23 @@
 //! Pure: the env's text and the config table come in as arguments
 //! (`bise_home::flags` reads them).
 
+use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 /// A feature flag. A name is added, never renamed or reused; a released
-/// one is deleted with its checks.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+/// one is deleted with its checks. On the wire, its name.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "snake_case")]
 pub enum Flag {
-    /// Tests only: the flag the precedence rows read.
-    #[cfg(test)]
-    Test,
+    /// The task center (his m_68210: shipped in 11.19, not good enough
+    /// for his users yet): `sb task`'s verbs, main's task lines and
+    /// state, the app's Tasks section, board, tab, chips and menus.
+    Tasks,
+    /// A flag a newer bise knows: never on here.
+    #[serde(other)]
+    #[cfg_attr(feature = "ts", ts(skip))]
+    Unknown,
 }
 
 /// What a flag is.
@@ -40,15 +48,13 @@ pub struct Info {
 
 impl Flag {
     /// Every known flag, in the order `bise flags` lists them.
-    #[cfg(not(test))]
-    pub const ALL: &'static [Flag] = &[];
-    #[cfg(test)]
-    pub const ALL: &'static [Flag] = &[Flag::Test];
+    pub const ALL: &'static [Flag] = &[Flag::Tasks];
 
     pub fn info(self) -> Info {
         match self {
-            #[cfg(test)]
-            Flag::Test => Info { name: "test", default: false, feature: Some("test"), note: "a test's flag" },
+            // off: his users get no tasks until they work well (his m_68210)
+            Flag::Tasks => Info { name: "tasks", default: false, feature: Some("tasks"), note: "the task center: sb task, main's task lines, the Tasks section, board, tab and chips" },
+            Flag::Unknown => Info { name: "unknown", default: false, feature: None, note: "a flag this build does not know" },
         }
     }
 

@@ -53,19 +53,19 @@ impl Contexts {
 
     /// The pending build, now: the changed texts ([`Contexts::refresh`]);
     /// nothing when none is pending.
-    pub fn flush(&mut self, st: &State, now: u64, models: &Models) -> Vec<(String, String)> {
+    pub fn flush(&mut self, st: &State, now: u64, models: &Models, tasks: bool) -> Vec<(String, String)> {
         if !std::mem::take(&mut self.pending) {
             return Vec::new();
         }
-        self.refresh(st, now, models)
+        self.refresh(st, now, models, tasks)
     }
 
     /// The contexts this state changes, (agent, its new text) each, in
     /// the agents' name order: every context built fresh, only the texts
     /// that differ from what the REPLs have are pushed (and kept).
-    pub fn refresh(&mut self, st: &State, now: u64, models: &Models) -> Vec<(String, String)> {
+    pub fn refresh(&mut self, st: &State, now: u64, models: &Models, tasks: bool) -> Vec<(String, String)> {
         let mut changed = Vec::new();
-        for (name, text) in fresh(st, now, models) {
+        for (name, text) in fresh(st, now, models, tasks) {
             if self.texts.get(&name) != Some(&text) {
                 self.texts.insert(name.clone(), text.clone());
                 changed.push((name, text));
@@ -81,7 +81,8 @@ impl Contexts {
 }
 
 /// Every active agent's context built from nothing, by name.
-pub fn fresh(st: &State, now: u64, models: &Models) -> BTreeMap<String, String> {
+/// `tasks`: the feature flag tasks is on (main's `<open_tasks>` only then).
+pub fn fresh(st: &State, now: u64, models: &Models, tasks: bool) -> BTreeMap<String, String> {
     let waiting = Waiting::of(st);
     let group = Group::of(st, now, models);
     let threads = board::agent_threads(st, THREADS);
@@ -91,7 +92,7 @@ pub fn fresh(st: &State, now: u64, models: &Models) -> BTreeMap<String, String> 
         .map(|a| {
             let questions = board::questions_for(st, waiting.unanswered(&a.name));
             let text = if a.name == MAIN {
-                board::main_context(st, now, &threads, &questions)
+                board::main_context(st, now, &threads, &questions, tasks)
             } else {
                 board::task_context(&a.name, &group, &questions)
             };

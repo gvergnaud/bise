@@ -18,6 +18,7 @@ export type * from './files';
 export type * from './commands';
 export type * from './draft';
 export type * from './app_rows';
+export type * from './flags';
 export type * from './core_ev';
 export type * from './app_cmd';
 export type * from './helper';

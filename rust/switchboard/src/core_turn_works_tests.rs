@@ -46,7 +46,7 @@ fn on(t: &T, ids: &[String], agent: &str) -> Vec<String> {
 /// after (73 of its messages carried three tasks at once).
 #[test]
 fn a_coordinator_steered_with_five_tasks_keeps_its_turns_one_and_replies_carry_their_targets() {
-    let mut t = T::new();
+    let mut t = T::with_tasks();
     // spawned before the tasks: their briefs carry none
     t.spawn_task("coord");
     t.go(Input::ReplIdle { agent: "coord".into(), leftover: false });
@@ -86,7 +86,7 @@ fn a_coordinator_steered_with_five_tasks_keeps_its_turns_one_and_replies_carry_t
 /// turn's works are the union and the agent is on both tasks.
 #[test]
 fn an_old_journals_steered_line_replays_as_before() {
-    let mut t = T::new();
+    let mut t = T::with_tasks();
     let a = new(&mut t, "Pool");
     let b = new(&mut t, "Triggers");
     t.spawn_task("coord");
@@ -105,7 +105,7 @@ fn an_old_journals_steered_line_replays_as_before() {
 /// m_67167). Main's card carries only its --task.
 #[test]
 fn mains_card_carries_only_its_task() {
-    let mut t = T::new();
+    let mut t = T::with_tasks();
     let a = new(&mut t, "Pool");
     let _b = new(&mut t, "Triggers");
     let card = |task: &[&str]| AgentReq::Card { text: "merge?\n1. merge\n2. not yet".into(), for_msg: None, page: None, artifact: None, open: Vec::new(), about: None, task: task.iter().map(|s| s.to_string()).collect() };
@@ -122,7 +122,7 @@ fn mains_card_carries_only_its_task() {
 /// for the task joins it again.
 #[test]
 fn not_on_this_task_is_his_or_mains_and_an_act_rejoins() {
-    let mut t = T::new();
+    let mut t = T::with_tasks();
     t.spawn_task("coord");
     t.go(Input::ReplIdle { agent: "coord".into(), leftover: false });
     t.spawn_task("other");
@@ -153,7 +153,7 @@ fn not_on_this_task_is_his_or_mains_and_an_act_rejoins() {
 /// only those.
 #[test]
 fn task_list_check_names_an_over_linked_task() {
-    let mut t = T::new();
+    let mut t = T::with_tasks();
     let a = new(&mut t, "Pool");
     let _b = new(&mut t, "Triggers");
     for i in 0..8 {
@@ -172,7 +172,7 @@ fn task_list_check_names_an_over_linked_task() {
 /// delivered; once the task resumes and it goes, its words come back.
 #[test]
 fn a_held_resume_note_says_it_is_held_in_mains_agent_threads() {
-    let mut t = T::new();
+    let mut t = T::with_tasks();
     let a = new(&mut t, "Native mac");
     t.spawn_task("docs");
     t.go(Input::ClientWorkAct { client: 7, req: Task::Pause { id: a.clone(), until_ms: None } });
@@ -188,7 +188,7 @@ fn a_held_resume_note_says_it_is_held_in_mains_agent_threads() {
 /// the typed several, from the same several_kvs as a send; one task, none.
 #[test]
 fn a_spawn_whose_brief_carries_several_tasks_says_so() {
-    let mut t = T::new();
+    let mut t = T::with_tasks();
     let a = new(&mut t, "Pool");
     let b = new(&mut t, "Triggers");
     let spawn = |name: &str, task: Vec<String>| AgentReq::Spawn {

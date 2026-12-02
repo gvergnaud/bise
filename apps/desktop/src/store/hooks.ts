@@ -6,7 +6,7 @@
 import { createContext, createElement, useContext, useEffect, useSyncExternalStore, type ReactNode } from 'react';
 import type { Account, Agent, FlowMode, Growth, ReleaseEv, SwitchRow, UpdateEv, Artifact, ComputerAgent, Card, Entry, Feature, FileType, Found, IndexRow, Job, JsonValue, Merged, Model, PickCommand, Place, PickSkill, Plugin, PluginPreview, PluginsSummary, ProjectRow, RoleRow, ScheduledTask, SetupGauge, Worktree, Folder } from '@/proto';
 import type { CorePort, CoreState } from '@/shared/api';
-import type { BiseUpdate, GuideTarget, Proc } from '@/proto';
+import type { BiseUpdate, Flag, GuideTarget, Proc } from '@/proto';
 import { keep } from '@/app/keep';
 import type { AnsweredFrom } from './answered';
 import type { AnswerJump, Works } from './store';
@@ -86,6 +86,8 @@ export const useProjects = (): readonly ProjectRow[] => useSlice('projects', (s)
 export const useBroken = (): string | null => useSlice('broken', (s) => s.broken());
 /** update-flow: a newer bise for the machine (the status pill's); none: null */
 export const useBiseUpdate = (): BiseUpdate | null => useSlice('bise_update', (s) => s.biseUpdate());
+/** docs/flags.md: whether feature flag `f` is on for this Mac (off until the core says). */
+export const useFlag = (f: Flag): boolean => useSlice('flags', (s) => s.flagOn(f));
 export const useAgents = (project: string): readonly Agent[] => useSlice(`agents:${project}`, (s) => s.agents(project));
 /** A project's open cards: its `projects` row's, the one copy every view and count reads. */
 export const useCards = (project: string): readonly Card[] => useSlice('projects', (s) => s.cards(project));

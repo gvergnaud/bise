@@ -84,3 +84,4 @@
 {"agent": "docs", "ans": [], "ask": "{\"args\":{},\"tool\":\"show_counter\"}", "call": "1700000000000-3", "git": true, "now": 1000000, "t": "view_confirm_open", "text": "fake-app view wants to run show_counter"}
 {"agent": "docs", "ans": [], "call": "1700000000000-3", "git": true, "now": 1000000, "part": {"kind": "view_context", "plugin": "fake-app", "text": "count=4", "uri": "ui://fake-app/counter"}, "t": "view_context", "text": "<view_context plugin=\"fake-app\" uri=\"ui://fake-app/counter\">\ncount=4\n</view_context>\n"}
 {"agent": "docs", "ans": [], "git": true, "now": 1000000, "plugin": "fake-app", "t": "view_message", "text": "make it major"}
+{"ans": [], "git": true, "now": 1000000, "on": ["tasks"], "t": "flags"}

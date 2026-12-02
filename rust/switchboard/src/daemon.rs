@@ -59,6 +59,7 @@ mod skills;
 mod small_ask;
 mod versions;
 mod disk_watch;
+mod flags;
 mod dispatch;
 mod drops;
 mod inbox;
@@ -1276,15 +1277,17 @@ impl Shell {
         let style = self.commit_style.clone();
         let ws = &self.opts.paths.workspace;
         let desktop = prompts::desktop_on(crate::paths::is_home(ws), crate::paths::is_registered(ws));
+        // the feature flags on now, fixed for this REPL's prompt (docs/flags.md)
+        let on = self.flags_on();
         if a.is_main && crate::paths::is_home(ws) {
-            return prompts::bise_role(&self.hub.workspace, tmp);
+            return prompts::bise_role(&self.hub.workspace, tmp, &on);
         }
         if a.is_main && !git {
-            return prompts::main_role(&self.hub.workspace, tmp, devflow::NO_GIT_SECTION, desktop);
+            return prompts::main_role(&self.hub.workspace, tmp, devflow::NO_GIT_SECTION, desktop, &on);
         }
         if a.is_main {
             let section = devflow::main_section(flow.as_ref(), style.as_deref());
-            return prompts::main_role(&self.hub.workspace, tmp, &section, desktop);
+            return prompts::main_role(&self.hub.workspace, tmp, &section, desktop, &on);
         }
         // a feature's agent: the feature's other agents (dev-flow §5.1)
         let id = crate::place::view_id(a);
@@ -1300,7 +1303,7 @@ impl Shell {
             others: &others,
             feature: a.ws.feature(),
         };
-        prompts::task_role(a, tmp, &devflow::task_place(flow.as_ref(), &place, style.as_deref()), desktop)
+        prompts::task_role(a, tmp, &devflow::task_place(flow.as_ref(), &place, style.as_deref()), desktop, &on)
     }
 
     /// One role-line call in a thread (BISE-126): never waits in the
@@ -1782,6 +1785,8 @@ pub fn run(opts: Opts) -> std::io::Result<()> {
     // tasks: his page waits per work, before the sockets serve any client
     // (architect m_64425: no status computed without the page facts)
     sh.page_waits_send();
+    // the feature flags, before any client too (docs/flags.md)
+    sh.start_flags();
     // and each task's linked PRs (architect m_66713: the whole set, before any client)
     sh.pr_states_send();
     match sh.idle.grace() {

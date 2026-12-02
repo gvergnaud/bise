@@ -214,8 +214,9 @@ fn parties_of<'a>(ms: &[Peek<'a>]) -> Vec<&'a str> {
 /// The block appended to every model request of main.
 /// `threads`: [`agent_threads`]`(st, 8)`; `questions`: [`questions_for`]
 /// main's unanswered messages (both built from the messages alone, so
-/// contexts.rs keeps them until the messages change).
-pub fn main_context(st: &State, now: u64, threads: &[String], questions: &[String]) -> String {
+/// contexts.rs keeps them until the messages change); `tasks_on`: the
+/// feature flag tasks is on (docs/flags.md: off, no `<open_tasks>`).
+pub fn main_context(st: &State, now: u64, threads: &[String], questions: &[String], tasks_on: bool) -> String {
     let mut s = format!(
         "<{}>\nLive state injected by bise before this call (not a user message).\n<task_board>\n",
         bise_proto::envelope::BISE_STATE
@@ -245,7 +246,9 @@ pub fn main_context(st: &State, now: u64, threads: &[String], questions: &[Strin
     s.push_str("</task_board>\n");
     // tasks: the user's open tasks, for main to put new work on one
     // (`--task <id>`) or make a new one (`sb task new`)
-    push_block(&mut s, "open_tasks", &crate::task_list::open_lines(st, now));
+    if tasks_on {
+        push_block(&mut s, "open_tasks", &crate::task_list::open_lines(st, now));
+    }
     push_block(&mut s, "agent_threads", threads);
     let cards: Vec<String> = st
         .open_cards()
@@ -671,7 +674,7 @@ mod tests {
     #[test]
     fn the_board_lists_every_live_task() {
         let st = state();
-        let c = main_context(&st, 12 * 60_000, &agent_threads(&st, 8), &[]);
+        let c = main_context(&st, 12 * 60_000, &agent_threads(&st, 8), &[], true);
         assert!(c.contains("auth-fix"), "{}", c);
         assert!(c.contains("\"Doc API v2\""), "{}", c);
         assert!(c.contains("12m"), "{}", c);

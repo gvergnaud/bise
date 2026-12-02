@@ -62,7 +62,7 @@ import { acrossSays, busyProjects, useListed } from './lists';
 import { barScope, inScope, scopeWords } from '../barscope';
 import { alarms } from '@/thread/wake';
 import type { Agent } from '@/proto';
-import { useAgents, useCards, useProjects, useStore } from '@/store';
+import { useAgents, useCards, useFlag, useProjects, useStore } from '@/store';
 import { useAllArtifacts } from '@/artifacts';
 import { AddButton, useAddDropOn, useAddPlace } from '@/artifacts/Drops';
 import { useAllScheduled } from '@/scheduled';
@@ -202,6 +202,8 @@ function Side({ project, scope, home, world, at: coinsAt, right, outerW, room }:
   const tasks = pinFirst(useAllScheduled(scope), schedLeads);
   // the tasks (HubEv works): the card's Tasks section, under Agents
   const works = useAllWorks(scope);
+  // the feature flag tasks (docs/flags.md): off, no Tasks section (nor its Board)
+  const tasksOn = useFlag('tasks');
   const procs = pinFirst(useAllProcesses(scope), (x) => pinnedIn(procOrder, x.project, procPinId(x.p.agent, x.p.id)));
   // the processes are asked once here, as the old right bar did; the hub sends them again on each change
   const asked = all ? rows.map((p) => p.project).join('\n') : scope;
@@ -533,7 +535,7 @@ function Side({ project, scope, home, world, at: coinsAt, right, outerW, room }:
           // Tasks under its agents, as the wide bar has it: the Board at every width (designer m_65859),
           // out of the agents' scroll box so nothing scrolls under it (designer m_65917); its first 3
           // rows only while the card has room (a few agents), else its head alone
-          below: <FloatTasks all={works} scope={scope} now={now} groupOf={groupOf} rows={ov.live.length <= TASK_ROOM ? 3 : 0} />,
+          below: tasksOn && <FloatTasks all={works} scope={scope} now={now} groupOf={groupOf} rows={ov.live.length <= TASK_ROOM ? 3 : 0} />,
         };
       case 'artifacts':
         return {
@@ -618,7 +620,7 @@ function Side({ project, scope, home, world, at: coinsAt, right, outerW, room }:
         } } : {})}>
           <OuterAgents live={ov.live} agents={ov.agents} cards={ov.cards} here={here} now={now} groupOf={groupOf} onOpen={openRow} onOpenPr={openPr} bims={tile.hidden ? null : project} />
         </OuterSection>
-        <OuterTasks all={works} scope={scope} now={now} groupOf={groupOf} />
+        {tasksOn && <OuterTasks all={works} scope={scope} now={now} groupOf={groupOf} />}
         <OuterList id="artifacts" name={bubbleName('artifacts')} count={String(artifacts.length)} onAll={() => {
           router.go({ screen: 'artifacts', project: scope });
         }} total={artifacts.length}

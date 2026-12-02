@@ -18,6 +18,8 @@ const P = 'acme-1a2b3c4d';
 function tab(over: Partial<WorkRow> = {}) {
   const port: CorePort = { send: () => undefined, onEvent: () => () => undefined, onState: () => () => undefined, state: () => Promise.resolve('up') };
   const store = new Store(port);
+  // the feature flag tasks on (docs/flags.md: off, its default, no task surface)
+  store.apply({ ev: 'flags', on: ['tasks'] });
   store.setCore('up');
   store.apply(projects(row({ project: P, name: 'acme' })));
   const at = Date.now();
@@ -89,6 +91,8 @@ describe('Not on this task (tasks-ux m_66626)', () => {
     const sent: unknown[] = [];
     const port: CorePort = { send: (c) => sent.push(c), onEvent: () => () => undefined, onState: () => () => undefined, state: () => Promise.resolve('up') };
     const store = new Store(port);
+    // the feature flag tasks on (docs/flags.md: off, its default, no task surface)
+    store.apply({ ev: 'flags', on: ['tasks'] });
     store.setCore('up');
     store.apply(projects(row({ project: P, name: 'acme' })));
     const at = Date.now();

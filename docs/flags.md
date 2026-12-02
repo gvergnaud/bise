@@ -28,7 +28,20 @@ off again for everyone: a fix release (release branches).
 One typed list, `bise_proto::flags::Flag` (`rust/proto/src/flags.rs`): each
 flag has its name, its default (off) and the feature it hides.
 
-No flag is live today: tasks shipped without one (v2026.11.19).
+| flag | default | hides |
+|---|---|---|
+| `tasks` | off | the task center (his m_68210: shipped in 11.19, not good enough for his users yet) |
+
+`tasks` off: sb-core refuses every `sb task` verb (an agent's or his
+gesture) with a word and puts no task context in a delivery
+(`hub/flags.bend`, laws `bend/laws/flags.bend`); main's and the agents'
+prompts carry no `sb task` row and main's state no `<open_tasks>`; the
+app shows no Tasks section, Board or Task tab, task chip, palette row or
+Move to task… menu (the store's `works()` reads empty, `useFlag`). The
+works already recorded stay on disk as they were, and come back whole
+when it turns on: a flip deletes nothing (law a_flip_never_deletes_a_work).
+The hub and the app read the flags at their start: a flip takes `bise
+restart`.
 
 ## What a flag reads as
 
@@ -42,15 +55,13 @@ No flag is live today: tasks shipped without one (v2026.11.19).
 3. the flag's default.
 
 `bise flags` prints each flag, its value and where the value came from
-(`no flags` today).
+(`tasks  off  default` for a user).
 
-## Wiring the first flag
+## The wiring (tasks)
 
-Each flag wires only the surfaces its feature has. The full wiring for a
-flag read by sb-core, the hub, main's prompt and the desktop app was built
-and signed at **7a72d2f5b** (kept on the local branch
-`sb/feature-flags-wiring`, for the then tasks flag): copy the parts the
-feature needs from there.
+Each flag wires only the surfaces its feature has. `tasks` uses these (from
+the wiring signed at 7a72d2f5b, branch `sb/feature-flags-wiring`, minus its
+server fetch):
 
 - **sb-core** (a verb refused when off): `In flags {on}` in
   `rust/proto/src/core/input.rs`, `bend/hub/flags.bend` (keys `flag/<name>`
@@ -65,8 +76,8 @@ feature needs from there.
   off (`prompts.rs`).
 - **the app**: `CoreEv::Flags { on }` from the app core
   (`rust/tui/src/ambient/core/flags.rs`), the desktop store's `flags` slice
-  and `useFlag(name)`. Before the core's first `flags`, the store must read
-  each flag's default, not off.
+  and `useFlag(name)` (`flags` is a kept state tag, `shared/latest.ts`).
+  Before the core's `flags`, the store reads each flag's default.
 - **a release hold** keyed on a flag (a cut refused while a held feature is
   on): it reads the registry; the generated list for it,
   `fixtures/flags.json` and `list_json`, is at 7a72d2f5b, and the hook in

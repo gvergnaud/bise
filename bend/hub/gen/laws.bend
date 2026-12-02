@@ -285,6 +285,12 @@ law in_page_waits_bare:
 def in_page_waits_bare():
   {==}
 
+law in_flags_bare:
+  {IN.of(J.obj([J.kv("t", J.JStr{"flags"})])) == IN.IFlags{Nil{}} : IN.In}
+
+def in_flags_bare():
+  {==}
+
 law in_pr_states_bare:
   {IN.of(J.obj([J.kv("t", J.JStr{"pr_states"})])) == IN.IPrStates{Nil{}, Nil{}, Nil{}} : IN.In}
 
@@ -871,6 +877,14 @@ law in_IPageWaits_round:
 def in_IPageWaits_round(works, ns):
   %K.strs_round(works) : {IN.of(IN.json(IN.IPageWaits{works, ns})) == IN.IPageWaits{_, ns} : IN.In}
   %K.nats_round(ns) : {IN.of(IN.json(IN.IPageWaits{works, ns})) == IN.IPageWaits{K.strs(K.jstrs(works)), _} : IN.In}
+  {==}
+
+law in_IFlags_round:
+  for on: List<&2, String>
+  {IN.of(IN.json(IN.IFlags{on})) == IN.IFlags{on} : IN.In}
+
+def in_IFlags_round(on):
+  %K.strs_round(on) : {IN.of(IN.json(IN.IFlags{on})) == IN.IFlags{_} : IN.In}
   {==}
 
 law in_IPrStates_round:

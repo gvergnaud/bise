@@ -94,6 +94,14 @@ impl T {
         T::with_hub(Hub::new("/w"))
     }
 
+    /// `new` with the feature flag tasks on (docs/flags.md; off, its
+    /// default, `sb task` is refused).
+    pub(super) fn with_tasks() -> T {
+        let mut t = T::new();
+        t.go(Input::Flags { on: vec!["tasks".into()] });
+        t
+    }
+
     /// `new` on a given hub (a fake sb-core's: core_deadline_tests.rs).
     pub(super) fn with_hub(hub: Hub) -> T {
         let mut t = T {
@@ -2938,20 +2946,20 @@ fn bench_step() {
     // every context from nothing (before contexts.rs, at each input)
     let t0 = std::time::Instant::now();
     for _ in 0..10 {
-        let _ = crate::contexts::fresh(&h.st, env.now, &h.models);
+        let _ = crate::contexts::fresh(&h.st, env.now, &h.models, h.tasks_on());
     }
     eprintln!("contexts from nothing: {:?}", t0.elapsed() / 10);
     // the kept ones (contexts.rs), with no change, then after an activity
     let mut c = crate::contexts::Contexts::default();
-    c.refresh(&h.st, env.now, &h.models);
+    c.refresh(&h.st, env.now, &h.models, h.tasks_on());
     let t0 = std::time::Instant::now();
     for i in 0..10 {
         let a = active[i % active.len()].clone();
         h.set_activity(&a, env.now, format!("tool #{} bash : echo {}", i, i));
-        c.refresh(&h.st, env.now, &h.models);
+        c.refresh(&h.st, env.now, &h.models, h.tasks_on());
     }
     eprintln!("refresh_contexts after an activity: {:?}", t0.elapsed() / 10);
-    let fresh = crate::contexts::fresh(&h.st, env.now, &h.models);
+    let fresh = crate::contexts::fresh(&h.st, env.now, &h.models, h.tasks_on());
     for (n, text) in &fresh {
         assert_eq!(c.text(n), Some(text.as_str()), "{n}: the kept context is the fresh one");
     }
@@ -3044,7 +3052,7 @@ fn bench_byte_equal() {
     let seen = |what: &str, h: &mut Hub, now: u64| {
         let snap = format!("{:?}", h.snapshot(now));
         let mut parts = vec![snap];
-        for (n, text) in crate::contexts::fresh(&h.st, now, &h.models) {
+        for (n, text) in crate::contexts::fresh(&h.st, now, &h.models, h.tasks_on()) {
             parts.push(format!("context {n}\n{text}"));
         }
         for n in h.st.order.clone() {

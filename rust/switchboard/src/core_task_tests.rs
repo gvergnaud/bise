@@ -41,7 +41,7 @@ fn send(to: &str, text: &str, task: &[&str]) -> AgentReq {
 
 #[test]
 fn a_new_task_gets_a_free_id_and_its_maker_serves_it() {
-    let mut t = T::new();
+    let mut t = T::with_tasks();
     let a = new(&mut t, MAIN, "Native mac", &["it builds", "he tried it"]);
     let b = new(&mut t, MAIN, "Native mac", &[]);
     assert_eq!((a.as_str(), b.as_str()), ("native-mac", "native-mac-2"), "law work_id_unique");
@@ -61,7 +61,7 @@ fn a_new_task_gets_a_free_id_and_its_maker_serves_it() {
 
 #[test]
 fn the_task_flag_replaces_the_turns_works_and_an_unknown_id_is_refused() {
-    let mut t = T::new();
+    let mut t = T::with_tasks();
     let a = new(&mut t, MAIN, "Native mac", &[]);
     let b = new(&mut t, MAIN, "Digest", &[]);
     t.spawn_task("docs");
@@ -79,7 +79,7 @@ fn the_task_flag_replaces_the_turns_works_and_an_unknown_id_is_refused() {
 
 #[test]
 fn an_agent_ticks_its_done_when_and_only_main_changes_the_rest() {
-    let mut t = T::new();
+    let mut t = T::with_tasks();
     let a = new(&mut t, MAIN, "Native mac", &["it builds", "he tried it"]);
     t.spawn_task("docs");
     // docs' brief came in main's turn: its turn serves the task
@@ -98,7 +98,7 @@ fn an_agent_ticks_its_done_when_and_only_main_changes_the_rest() {
 
 #[test]
 fn a_report_ticks_a_done_when_of_its_turns_task() {
-    let mut t = T::new();
+    let mut t = T::with_tasks();
     let a = new(&mut t, MAIN, "Native mac", &["it builds"]);
     t.spawn_task("docs");
     t.go(Input::ReplReady { agent: "docs".into() });
@@ -111,7 +111,7 @@ fn a_report_ticks_a_done_when_of_its_turns_task() {
 
 #[test]
 fn list_and_show_read_the_status_sb_core_computed() {
-    let mut t = T::new();
+    let mut t = T::with_tasks();
     let a = new(&mut t, MAIN, "Native mac", &["it builds"]);
     let w = &t.hub.st.works[&a];
     assert_eq!(w.work.name, "Native mac", "the step's view carries the work it made");
@@ -129,11 +129,11 @@ fn list_and_show_read_the_status_sb_core_computed() {
     let r = task(&mut t, MAIN, Task::Show { id: a.clone(), log: false });
     assert!(r["text"].as_str().unwrap().contains("1. [ ] it builds"), "{r}");
     // main sees it in its state, to put new work on it
-    let ctx = crate::board::main_context(&t.hub.st, t.env.now, &[], &[]);
+    let ctx = crate::board::main_context(&t.hub.st, t.env.now, &[], &[], true);
     assert!(ctx.contains("<open_tasks>\nnative-mac · Native mac · working · docs · main, docs\n</open_tasks>"), "{ctx}");
     // done: out of the list, in --all
     assert_eq!(task(&mut t, MAIN, Task::Done { id: a.clone() })["ok"], true);
-    let ctx = crate::board::main_context(&t.hub.st, t.env.now, &[], &[]);
+    let ctx = crate::board::main_context(&t.hub.st, t.env.now, &[], &[], true);
     assert!(!ctx.contains("<open_tasks>"), "a done task is not open: {ctx}");
     assert_eq!(t.hub.st.works[&a].status, "done");
     let open = task(&mut t, MAIN, Task::List { all: false, check: false })["text"].as_str().unwrap().to_string();
@@ -146,7 +146,7 @@ fn list_and_show_read_the_status_sb_core_computed() {
 
 #[test]
 fn his_page_waits_make_needs_you_and_a_ragged_input_is_refused() {
-    let mut t = T::new();
+    let mut t = T::with_tasks();
     let a = new(&mut t, MAIN, "Native mac", &[]);
     let b = new(&mut t, MAIN, "Digest", &[]);
     t.go(Input::PageWaits { works: vec![a.clone()], ns: vec![2] });
@@ -169,7 +169,7 @@ fn his_page_waits_make_needs_you_and_a_ragged_input_is_refused() {
 /// reads first; the input is the whole set, a ragged one refused.
 #[test]
 fn a_task_whose_prs_all_merged_reads_merged_never_done() {
-    let mut t = T::new();
+    let mut t = T::with_tasks();
     let a = new(&mut t, MAIN, "Native mac", &[]);
     let b = new(&mut t, MAIN, "Digest", &[]);
     let row = |t: &T, id: &str| (t.hub.st.works[id].status.clone(), t.hub.st.works[id].why.clone());
@@ -200,7 +200,7 @@ fn notice_to(fx: &[Effect], client: ClientId) -> Option<String> {
 
 #[test]
 fn his_gesture_on_a_task_is_made_as_him_and_a_refusal_is_his_notice() {
-    let mut t = T::new();
+    let mut t = T::with_tasks();
     let a = new(&mut t, MAIN, "Native mac", &[]);
     // his pause from the desktop: by the user, never an agent
     let fx = t.go(Input::ClientWorkAct { client: 7, req: Task::Pause { id: a.clone(), until_ms: None } });
@@ -224,7 +224,7 @@ fn his_gesture_on_a_task_is_made_as_him_and_a_refusal_is_his_notice() {
 
 #[test]
 fn his_move_of_an_artifact_or_a_card_is_journaled_and_an_unknown_one_refused() {
-    let mut t = T::new();
+    let mut t = T::with_tasks();
     let a = new(&mut t, MAIN, "Native mac", &[]);
     let fx = t.go(Input::ClientWorkMove { client: 7, card: None, art: "a_41".into(), page: false, works: vec![a.clone()] });
     assert_eq!(notice_to(&fx, 7), None, "{fx:?}");
@@ -258,7 +258,7 @@ fn sent_to(t: &T, to: &str) -> Vec<Value> {
 
 #[test]
 fn a_paused_task_notes_its_turn_holds_its_messages_and_stops_it_after_the_grace() {
-    let mut t = T::new();
+    let mut t = T::with_tasks();
     let a = new(&mut t, MAIN, "Native mac", &[]);
     // docs's turn serves it (its brief inherits main's turn)
     t.spawn_task("docs");
@@ -297,7 +297,7 @@ fn a_paused_task_notes_its_turn_holds_its_messages_and_stops_it_after_the_grace(
 
 #[test]
 fn a_turn_with_another_open_task_is_never_stopped() {
-    let mut t = T::new();
+    let mut t = T::with_tasks();
     let a = new(&mut t, MAIN, "Native mac", &[]);
     let b = new(&mut t, MAIN, "Digest", &[]);
     t.spawn_task("docs");
@@ -311,7 +311,7 @@ fn a_turn_with_another_open_task_is_never_stopped() {
 
 #[test]
 fn a_pause_until_a_time_resumes_by_itself_and_a_stale_end_does_nothing() {
-    let mut t = T::new();
+    let mut t = T::with_tasks();
     let a = new(&mut t, MAIN, "Native mac", &[]);
     let until = t.env.now + 10_000;
     t.go(Input::ClientWorkAct { client: 7, req: Task::Pause { id: a.clone(), until_ms: Some(until) } });
@@ -346,7 +346,7 @@ fn his_parts(t: &mut T, to: &str, text: &str, parts: &str) {
 /// path); an image alone says nothing, and the context has no quote line.
 #[test]
 fn a_tasks_said_is_his_words_never_an_images_tag() {
-    let mut t = T::new();
+    let mut t = T::with_tasks();
     let tag = r#"<image name="[Image #1]" path="/Users/g/.bise/images/f8.png" mime="image/png" b64="/h/images/f8.b64">"#;
     let img = r#"{"kind":"image","name":"[Image #1]","source":"/Users/g/.bise/images/f8.png","mime":"image/png"}"#;
     his_parts(&mut t, MAIN, &format!("{tag} the chat takes too much space"), &format!(r#"[{img},{{"kind":"text","text":" the chat takes too much space"}}]"#));
@@ -372,7 +372,7 @@ fn his_task_words(t: &mut T, to: &str, text: &str, works: &[&str]) -> Vec<Effect
 
 #[test]
 fn his_task_tab_words_carry_its_task_a_merged_ones_target_and_an_unknown_one_refuses() {
-    let mut t = T::new();
+    let mut t = T::with_tasks();
     let a = new(&mut t, MAIN, "Login timeout", &[]);
     let b = new(&mut t, MAIN, "Pricing", &[]);
     // explicit works: exactly them, whatever main's turn serves (law his_task_tab_words_carry_its_task)
@@ -393,7 +393,7 @@ fn his_task_tab_words_carry_its_task_a_merged_ones_target_and_an_unknown_one_ref
 
 #[test]
 fn his_task_tab_words_to_a_paused_task_are_never_held() {
-    let mut t = T::new();
+    let mut t = T::with_tasks();
     let a = new(&mut t, MAIN, "WhatsApp", &[]);
     t.spawn_task("wa");
     t.go(Input::ClientWorkAct { client: 7, req: Task::Pause { id: a.clone(), until_ms: None } });
@@ -406,7 +406,7 @@ fn his_task_tab_words_to_a_paused_task_are_never_held() {
 
 #[test]
 fn his_words_reach_a_paused_tasks_agent_and_a_closed_task_releases_what_it_held() {
-    let mut t = T::new();
+    let mut t = T::with_tasks();
     let a = new(&mut t, MAIN, "Native mac", &[]);
     t.spawn_task("docs");
     t.go(Input::ClientWorkAct { client: 7, req: Task::Pause { id: a.clone(), until_ms: None } });
@@ -426,7 +426,7 @@ fn his_words_reach_a_paused_tasks_agent_and_a_closed_task_releases_what_it_held(
 
 #[test]
 fn a_merged_paused_task_sends_what_it_held_to_its_target() {
-    let mut t = T::new();
+    let mut t = T::with_tasks();
     let a = new(&mut t, MAIN, "Native mac", &[]);
     t.spawn_task("docs");
     t.go(Input::ReplIdle { agent: "docs".into(), leftover: false });
@@ -446,7 +446,7 @@ fn a_merged_paused_task_sends_what_it_held_to_its_target() {
 #[test]
 fn a_timer_of_a_paused_task_waits_and_fires_once_at_its_resume() {
     use crate::every::MIN_MS;
-    let mut t = T::new();
+    let mut t = T::with_tasks();
     let a = new(&mut t, MAIN, "Digest", &[]);
     t.spawn_task("docs");
     // main's timer carries its turn's work (law timer_carries_turn_works)
@@ -472,7 +472,7 @@ fn a_timer_of_a_paused_task_waits_and_fires_once_at_its_resume() {
 #[test]
 fn a_timer_whose_end_passed_while_paused_ends_and_never_fires() {
     use crate::every::MIN_MS;
-    let mut t = T::new();
+    let mut t = T::with_tasks();
     let a = new(&mut t, MAIN, "Digest", &[]);
     t.spawn_task("docs");
     let end = t.env.now + 2 * MIN_MS + 500;
@@ -496,7 +496,7 @@ fn a_timer_whose_end_passed_while_paused_ends_and_never_fires() {
 /// never holds it (law a_done_works_watch_is_never_held).
 #[test]
 fn a_watch_carries_its_turns_works_and_a_done_task_never_holds_its_wake() {
-    let mut t = T::new();
+    let mut t = T::with_tasks();
     let a = new(&mut t, MAIN, "Digest", &[]);
     let spec = crate::wake::Spec { what: crate::wake::What::Pid { pid: 4242, start: String::new() }, tail: None, note: "the build".into() };
     t.req(MAIN, AgentReq::Wake(WakeReq::Add { spec: spec.json(), max_ms: Some(crate::wake::MAX_DEFAULT_MS), then: None }));
@@ -527,7 +527,7 @@ fn report_cards(t: &T, agent: &str) -> Vec<u64> {
 /// closes the next one (law blocked_card_ends_when_it_moves_on).
 #[test]
 fn a_blocked_report_is_one_card_his_answer_reaches_its_agent_and_moving_on_closes_it() {
-    let mut t = T::new();
+    let mut t = T::with_tasks();
     let a = new(&mut t, MAIN, "Shared KB", &[]);
     t.spawn_task("kb");
     t.go(Input::ReplIdle { agent: "kb".into(), leftover: false });
@@ -556,7 +556,7 @@ fn a_blocked_report_is_one_card_his_answer_reaches_its_agent_and_moving_on_close
 /// a_notify_blocked_card_never_ends_on_moved_on).
 #[test]
 fn a_blocked_card_main_opened_stays_when_the_agent_moves_on() {
-    let mut t = T::new();
+    let mut t = T::with_tasks();
     t.spawn_task("kb");
     t.req("kb", AgentReq::Status { status: Declared::Blocked, note: "need a key".into() });
     assert!(t.hub.st.cards.is_empty(), "sb status blocked opens no card");
@@ -574,7 +574,7 @@ fn a_blocked_card_main_opened_stays_when_the_agent_moves_on() {
 /// its task said Needs you.
 #[test]
 fn a_blocked_report_card_reaches_his_inbox_and_survives_a_restart() {
-    let mut t = T::new();
+    let mut t = T::with_tasks();
     let a = new(&mut t, MAIN, "Shared KB", &[]);
     t.spawn_task("kb");
     t.go(Input::ReplIdle { agent: "kb".into(), leftover: false });
@@ -599,7 +599,7 @@ fn a_blocked_report_card_reaches_his_inbox_and_survives_a_restart() {
 /// after carried none.
 #[test]
 fn a_mid_turn_birth_reaches_the_shells_turn_works() {
-    let mut t = T::new();
+    let mut t = T::with_tasks();
     t.spawn_task("docs");
     t.go(Input::ReplIdle { agent: "docs".into(), leftover: false });
     his_words(&mut t, "docs", "the docs look stale");
@@ -614,7 +614,7 @@ fn a_mid_turn_birth_reaches_the_shells_turn_works() {
 /// new agent's brief carried the old task and the new one.
 #[test]
 fn his_new_ask_to_main_after_a_report_starts_a_task_alone() {
-    let mut t = T::new();
+    let mut t = T::with_tasks();
     let a = new(&mut t, MAIN, "Login timeout", &[]);
     t.spawn_task("fixer");
     t.go(Input::ReplIdle { agent: "fixer".into(), leftover: false });
@@ -637,7 +637,7 @@ fn his_new_ask_to_main_after_a_report_starts_a_task_alone() {
 /// (Fx deliver's ctx, a hub part); its next one for the same task none.
 #[test]
 fn a_joining_agent_gets_its_tasks_context_once() {
-    let mut t = T::new();
+    let mut t = T::with_tasks();
     // spawned before the task: its brief serves none
     t.spawn_task("auth");
     let a = new(&mut t, MAIN, "Fix the login timeout", &["it logs in on 3G"]);
@@ -661,7 +661,7 @@ fn a_joining_agent_gets_its_tasks_context_once() {
 /// joins it at its brief: the brief's delivery has the context.
 #[test]
 fn an_agent_spawned_for_a_task_reads_its_context_with_its_brief() {
-    let mut t = T::new();
+    let mut t = T::with_tasks();
     let a = new(&mut t, MAIN, "Write the pricing page v2", &[]);
     t.spawn_task("pricing");
     // the brief went out in the spawn's steps; the agent's first turn reads it
@@ -681,7 +681,7 @@ fn an_agent_spawned_for_a_task_reads_its_context_with_its_brief() {
 /// restored agent that fails again stays failed: no retry of its own.
 #[test]
 fn a_restart_restores_its_failed_agent_once_tells_the_idle_one_and_says_who() {
-    let mut t = T::new();
+    let mut t = T::with_tasks();
     let a = new(&mut t, MAIN, "Fix the login timeout", &[]);
     t.spawn_task("auth");
     t.spawn_task("kb");
@@ -730,7 +730,7 @@ fn a_restart_restores_its_failed_agent_once_tells_the_idle_one_and_says_who() {
 /// says "main moved…"); an agent's is refused; his own carries no `by`.
 #[test]
 fn main_moves_on_his_word_by_main_and_an_agent_never_moves() {
-    let mut t = T::new();
+    let mut t = T::with_tasks();
     let a = new(&mut t, MAIN, "Fix the login timeout", &[]);
     let b = new(&mut t, MAIN, "Write the PDF export", &[]);
     t.spawn_task("auth");
@@ -761,7 +761,7 @@ fn first_delivery(t: &mut T, to: &str, text: &str, a: &str) -> String {
 /// when the cap cuts the rest.
 #[test]
 fn a_joining_agents_context_quotes_him_says_what_waits_and_ends_on_its_log() {
-    let mut t = T::new();
+    let mut t = T::with_tasks();
     t.spawn_task("kb");
     t.spawn_task("auth");
     t.go(Input::ReplIdle { agent: "kb".into(), leftover: false });
@@ -805,7 +805,7 @@ fn a_joining_agents_context_quotes_him_says_what_waits_and_ends_on_its_log() {
 #[test]
 fn a_finished_task_reads_to_review_whatever_mains_watch_and_agents_that_moved_on() {
     use crate::every::MIN_MS;
-    let mut t = T::new();
+    let mut t = T::with_tasks();
     let a = new(&mut t, MAIN, "Rename the bots", &[]);
     let b = new(&mut t, MAIN, "Monitor the runtime", &[]);
     let row = |t: &T, id: &str| (t.hub.st.works[id].status.clone(), t.hub.st.works[id].why.clone());
@@ -846,7 +846,7 @@ fn a_finished_task_reads_to_review_whatever_mains_watch_and_agents_that_moved_on
 #[test]
 fn his_dashboards_shapes_read_true_counts() {
     use crate::every::MIN_MS;
-    let mut t = T::new();
+    let mut t = T::with_tasks();
     let ids: Vec<String> = ["fin-1", "fin-2", "fin-3", "live", "his", "watching", "closed"].iter().map(|n| new(&mut t, MAIN, n, &[])).collect();
     let spec = |note: &str| crate::wake::Spec { what: crate::wake::What::Pid { pid: 4242, start: String::new() }, tail: None, note: note.into() };
     // main's RAM alarm, its turn on every task

@@ -17,6 +17,8 @@ const DAY = 24 * 3_600_000;
 function board(works: WorkRow[]) {
   const port: CorePort = { send: () => undefined, onEvent: () => () => undefined, onState: () => () => undefined, state: () => Promise.resolve('up') };
   const store = new Store(port);
+  // the feature flag tasks on (docs/flags.md: off, its default, no task surface)
+  store.apply({ ev: 'flags', on: ['tasks'] });
   store.setCore('up');
   store.apply(projects(row({ project: P, name: 'acme' })));
   store.apply(ev('works', { project: P, works, tombs: [] }));

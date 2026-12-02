@@ -12,7 +12,7 @@ import { PluginsScreen } from '@/plugins';
 import { SkillTab } from '@/plugins/SkillTab';
 import { ScheduledScreen } from '@/scheduled';
 import { ProcPanel } from '@/running/Panel';
-import { useProjects, useStore } from '@/store';
+import { useFlag, useProjects, useStore } from '@/store';
 import { useAllArtifacts } from '@/artifacts';
 import { MAIN } from '@/app/route';
 import { Browser } from './Browser';
@@ -25,6 +25,8 @@ import { BoardTab, TaskTab } from '@/tasks';
 /** The body of a thing's tab. */
 export function ThingTab({ e, tabId }: { e: Exclude<Entity, { kind: 'tab' }>; tabId: string }) {
   const projects = useProjects();
+  // the feature flag tasks off (docs/flags.md): a Board or Task tab kept from before draws nothing
+  const tasksOn = useFlag('tasks');
   const row = 'project' in e ? projects.find((p) => p.project === e.project) : undefined;
   switch (e.kind) {
     case 'artifact':
@@ -82,8 +84,9 @@ export function ThingTab({ e, tabId }: { e: Exclude<Entity, { kind: 'tab' }>; ta
       return <OfficeTab project={e.project} />;
     // a project's tasks Board, and one task (src/tasks)
     case 'tasks':
-      return <BoardTab project={e.project} />;
+      return tasksOn ? <BoardTab project={e.project} /> : null;
     case 'task':
+      if (!tasksOn) return null;
       // in the panel's screen box like the others: its body scrolls and its footer stays inside (his m_65766)
       return (
         <div className="pn-screen" data-testid="app.panel.task">

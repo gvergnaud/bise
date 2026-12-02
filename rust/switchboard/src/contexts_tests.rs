@@ -162,8 +162,8 @@ fn the_pushed_contexts_equal_a_fresh_build_at_every_step() {
         for i in 0..300 {
             step(&mut st, &mut r, &mut now, &mut models, &mut n);
             let before = pushed(&c, &st);
-            let changed = c.refresh(&st, now, &models);
-            let want = fresh(&st, now, &models);
+            let changed = c.refresh(&st, now, &models, true);
+            let want = fresh(&st, now, &models, true);
             assert_eq!(pushed(&c, &st), want, "seed {seed} step {i}");
             // what it pushes is what changed, nothing else
             let moved: Vec<String> = want.iter().filter(|(k, v)| before.get(*k) != Some(*v)).map(|(k, _)| k.clone()).collect();
@@ -184,17 +184,17 @@ fn an_activity_pushes_main_only() {
     }
     let mut c = Contexts::default();
     let models = Models::new();
-    assert_eq!(c.refresh(&st, 0, &models).len(), 4);
+    assert_eq!(c.refresh(&st, 0, &models, true).len(), 4);
     st.agents.get_mut("a").unwrap().run = Run::Busy;
-    let changed: Vec<String> = c.refresh(&st, 0, &models).into_iter().map(|(n, _)| n).collect();
+    let changed: Vec<String> = c.refresh(&st, 0, &models, true).into_iter().map(|(n, _)| n).collect();
     assert_eq!(changed, ["a", "b", "c", MAIN], "a status is in every roster");
     st.agents.get_mut("a").unwrap().activity = Some((0, "tool #1 bash : ls".into()));
-    let changed: Vec<String> = c.refresh(&st, 0, &models).into_iter().map(|(n, _)| n).collect();
+    let changed: Vec<String> = c.refresh(&st, 0, &models, true).into_iter().map(|(n, _)| n).collect();
     assert_eq!(changed, [MAIN]);
     // nothing changed: nothing pushed
-    assert!(c.refresh(&st, 0, &models).is_empty());
+    assert!(c.refresh(&st, 0, &models, true).is_empty());
     // a question for b: b's context only
     st.put_msg_judged(msg(1, "a", "b", true, 1), Some(MsgState::Delivered), false);
-    let changed: Vec<String> = c.refresh(&st, 0, &models).into_iter().map(|(n, _)| n).collect();
+    let changed: Vec<String> = c.refresh(&st, 0, &models, true).into_iter().map(|(n, _)| n).collect();
     assert_eq!(changed, ["b", MAIN], "main's agent_threads shows a ↔ b");
 }
