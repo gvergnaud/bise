@@ -39,6 +39,44 @@ fn send(to: &str, text: &str, task: &[&str]) -> AgentReq {
     }
 }
 
+/// The feature flag tasks off (its default, docs/flags.md; his m_68210):
+/// `sb task` and his gestures are refused with a word, main's state has no
+/// `<open_tasks>` and a delivery no `<task_context>`; the tasks recorded
+/// before stay, and come back as they were when it turns on again (laws
+/// tasks_off_refuses_task_verbs, tasks_off_no_task_context,
+/// a_flip_never_deletes_a_work).
+#[test]
+fn tasks_off_refuses_every_verb_hides_the_tasks_and_keeps_them() {
+    let mut off = T::new();
+    let r = task(&mut off, MAIN, Task::New { name: "Native mac".into(), why: String::new(), goals: vec![] });
+    assert_eq!(r["ok"], false, "{r}");
+    assert!(r["error"].as_str().unwrap_or_default().contains("tasks are off"), "{r}");
+    assert!(lines(&off, "work_created").is_empty());
+
+    let mut t = T::with_tasks();
+    t.spawn_task("auth");
+    let a = new(&mut t, MAIN, "Native mac", &["it builds"]);
+    let before = t.journal.borrow().len();
+    t.go(Input::Flags { on: vec![] });
+    assert_eq!(t.journal.borrow().len(), before, "a flip journals nothing");
+    for req in [Task::Done { id: a.clone() }, Task::Rename { id: a.clone(), name: "x".into() }, Task::New { name: "y".into(), why: String::new(), goals: vec![] }] {
+        let r = task(&mut t, MAIN, req);
+        assert!(r["error"].as_str().unwrap_or_default().contains("tasks are off"), "{r}");
+    }
+    let fx = t.go(Input::ClientWorkAct { client: 1, req: Task::Done { id: a.clone() } });
+    assert!(fx.iter().any(|e| format!("{e:?}").contains("tasks are off")), "his gesture is a notice: {fx:?}");
+    // nothing of the task reaches an agent: no state block, no context
+    t.hub.contexts_flush(t.env.now);
+    let main_ctx = t.hub.contexts.text(MAIN).map(str::to_string);
+    assert!(main_ctx.as_deref().is_some_and(|c| !c.contains("<open_tasks>")), "{main_ctx:?}");
+    let (_, fx) = t.req(MAIN, send("auth", "start with a repro", &[a.as_str()]));
+    let first = say_to(&fx, "auth").or_else(|| steer_to(&fx, "auth")).unwrap_or_default();
+    assert!(first.contains("start with a repro") && !first.contains("<task_context>"), "{first}");
+    assert_eq!(t.hub.st.works.len(), 1, "the task stays");
+    t.go(Input::Flags { on: vec!["tasks".into()] });
+    assert_eq!(task(&mut t, MAIN, Task::Done { id: a.clone() })["ok"], true, "on again: as it was");
+}
+
 #[test]
 fn a_new_task_gets_a_free_id_and_its_maker_serves_it() {
     let mut t = T::with_tasks();
