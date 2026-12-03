@@ -4,7 +4,9 @@
 // scheduled list), a project's lead thread, a project's office, a ~/bise file drawn by its app
 // (Document.tsx). Each draws the screen it has in the
 // centre, in the panel's width. Owner: nm-panel.
+import { useEffect } from 'react';
 import type { Entity } from '@/shared/entity';
+import { closeTabId } from './state';
 import { ThreadScreen } from '@/thread/ThreadScreen';
 import { ChangeTab } from '@/review/ChangeTab';
 import { PrTab } from '@/review/PrTab';
@@ -25,8 +27,13 @@ import { BoardTab, TaskTab } from '@/tasks';
 /** The body of a thing's tab. */
 export function ThingTab({ e, tabId }: { e: Exclude<Entity, { kind: 'tab' }>; tabId: string }) {
   const projects = useProjects();
-  // the feature flag tasks off (docs/flags.md): a Board or Task tab kept from before draws nothing
+  // the feature flag tasks off (docs/flags.md): a Board or Task tab kept from before closes, never
+  // a blank tab (designer m_68276); ⇧⌘T never brings it back
   const tasksOn = useFlag('tasks');
+  const taskTab = e.kind === 'tasks' || e.kind === 'task';
+  useEffect(() => {
+    if (taskTab && !tasksOn) closeTabId(tabId, { remember: false });
+  }, [taskTab, tasksOn, tabId]);
   const row = 'project' in e ? projects.find((p) => p.project === e.project) : undefined;
   switch (e.kind) {
     case 'artifact':
