@@ -55,7 +55,10 @@ const gesture = (w: World, key: string, g: unknown) =>
   w.s.app.evaluate((_e, a) => (globalThis as { __biseTestNotify?: (k: string, g: unknown) => boolean }).__biseTestNotify?.(a.key, a.g) ?? false, { key, g });
 
 test('native/notify: a new question knocks only when bise is not in front; its buttons, reply and click answer like the window', async () => {
-  const start: (CoreEv | HubEv)[] = [...core_ev, ...hub_ev];
+  // one cards list for P at start: the fixtures hold a second one (card 924 alone, another
+  // screen's), and a notifier wired before both arrive reads 924 as new and knocks (the red of
+  // desktop-v2026.11.18's checks, at any load: it hung on when main's notifier met the core)
+  const start: (CoreEv | HubEv)[] = [...core_ev, ...hub_ev.filter((e) => e.ev !== 'cards' || e === cardsEv)];
   await onWorld(
     async (w) => {
       await sleep(1500);
