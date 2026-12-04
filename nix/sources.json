@@ -1,13 +1,13 @@
 {
-  "version": "2026.12.2",
-  "id": "ba81634",
-  "built": "2026-12-02T23:29:15Z",
+  "version": "2026.12.4",
+  "id": "5aff4dd",
+  "built": "2026-12-04T02:33:21Z",
   "aarch64-linux": {
-    "url": "https://github.com/gvergnaud/bise/releases/download/v2026.12.2/bise-ba81634-linux-arm64.tar.gz",
-    "sha256": "3c72f4bf658ef6807727022884018ec940084009127840ae257ac9ff3b6854b4"
+    "url": "https://github.com/gvergnaud/bise/releases/download/v2026.12.4/bise-5aff4dd-linux-arm64.tar.gz",
+    "sha256": "aa89e396c0de9b7c7f865be0b969bc7832fbc76ea35d0ac2301f8b061d278223"
   },
   "x86_64-linux": {
-    "url": "https://github.com/gvergnaud/bise/releases/download/v2026.12.2/bise-ba81634-linux-x86_64.tar.gz",
-    "sha256": "0e01f998184a57e821ee584f7d1e3946af4056944e30ee72f8c70608a7785697"
+    "url": "https://github.com/gvergnaud/bise/releases/download/v2026.12.4/bise-5aff4dd-linux-x86_64.tar.gz",
+    "sha256": "5e0d896e41fac49782c38525cad78cfb9c95f852af2c078b5aac35211b0d7d9e"
   }
 }
