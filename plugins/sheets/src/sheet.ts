@@ -147,10 +147,11 @@ export function mountGrid(el: HTMLElement, data: UWorkbook, opts: { dark: boolea
   for (const t of ["pointerdown", "keydown", "paste", "drop"]) el.addEventListener(t, touched, { capture: true });
   // the look's own mutations (the gridlines' color) are never his change
   let quiet = false;
-  // the gridlines in dark: the kit's rule color (tokens.css --line, the warm grey of the panel's
-  // own rules; designer m_37891), never Univer's olive; in light Univer's own (signed as is)
+  // the gridlines in dark: the view's --g-grid (grid.css: the ink at 18 %, designer m_68314; a
+  // view without it, the kit's --line), never Univer's olive; in light Univer's own (signed as is)
   const lines = (dark: boolean): void => {
-    const rule = dark ? plainColor(getComputedStyle(document.documentElement).getPropertyValue("--line").trim()) : null;
+    const root = getComputedStyle(document.documentElement);
+    const rule = dark ? plainColor(root.getPropertyValue("--g-grid").trim() || root.getPropertyValue("--line").trim()) : null;
     quiet = true;
     try {
       for (const ws of book.getSheets()) ws.setGridLinesColor((rule ?? undefined) as string);

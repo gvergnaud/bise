@@ -13,7 +13,6 @@
   --g-danger: var(--color-text-danger, #b3261e);
   --g-ui: var(--font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif);
   --g-kicker: var(--font-text-sm-size, 12px);
-  /* the grid's dark gridlines read --line (plugins/sheets/src/sheet.ts) */
   --line: var(--g-line);
 }
 :root[data-theme="dark"] {
@@ -22,6 +21,9 @@
   --g-dim: var(--color-text-secondary, #b8b0a3);
   --g-faint: var(--color-text-tertiary, #8a8276);
   --g-line: var(--color-border-secondary, #ece6da1c);
+  /* the grid's dark gridlines (plugins/sheets/src/sheet.ts): the ink at 18 %, the light grid's
+     contrast mirrored; the host's border (10 %) sat one shade above the ground (designer m_68314) */
+  --g-grid: color-mix(in srgb, var(--g-ink) 18%, transparent);
 }
 
 html, body { margin: 0; height: 100%; background: var(--g-ground); color: var(--g-ink); }
