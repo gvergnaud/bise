@@ -9,8 +9,10 @@
 // /f/<session>/, the CSP view_csp.rs writes for a document view with its own files). The
 // workbook is made here with the office SDK (no file on disk).
 // Passes when, light and dark, the grid's canvas has drawn pixels and the view threw nothing.
-// Needs office-sheet.js in Sheets' folder (scripts/bins.sh office-sheet). Shots:
-// doc-sheets-<theme>.png for designer. Owner: apps-host.
+// The grid's bundle (built, gitignored) goes in Sheets' folder first: scripts/bins.sh office-sheet,
+// this tree's build (a cache hit is a copy, a miss builds it); a clean release tree had none there
+// (red in desktop-v2026.12.2's checks). Shots: doc-sheets-<theme>.png for designer. Owner: apps-host.
+import { execFileSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -21,6 +23,7 @@ import { FakeCore, launchDesktop, test, expect } from '../../harness';
 const ROOT = path.resolve(__dirname, '..', '..', '..', '..', '..');
 const VIEW_DIR = path.join(ROOT, 'plugins/sheets/ai.mistral.vibe/views/grid');
 const KIT_DIR = path.join(ROOT, 'kit/view');
+execFileSync('bash', [path.join(ROOT, 'scripts', 'bins.sh'), '--src', ROOT, 'office-sheet'], { stdio: 'ignore', timeout: 600_000 });
 const OFFICE = path.join(ROOT, 'office/dist/office.js');
 
 const HOME = 'bise-home-00000000';
