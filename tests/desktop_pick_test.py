@@ -41,7 +41,7 @@ def run(fake_py, timeout="20", clock=None):
         env = {**os.environ, "DESKTOP_PICK_PY": script(d, "py", fake_py.replace("$PIDFILE", d + "/pid")),
                "DESKTOP_PICK_TIMEOUT": timeout}
         if clock is not None:
-            env["DESKTOP_PICK_SLEEP"] = script(d, "clock", clock)
+            env["DESKTOP_PICK_SLEEP"] = script(d, "clock", clock.replace("$PIDFILE", d + "/pid"))
         # a guard only (the hang below sleeps 300 s): a shadow that waits for it fails here
         try:
             r = subprocess.run(["bash", SHADOW, "land", "HEAD~1", "HEAD"], capture_output=True, text=True, env=env,
@@ -66,9 +66,12 @@ def alive(pid):
 def main():
     rc, out, _ = run("echo boom >&2; exit 3")
     check("a crash: exit 0, said", rc == 0 and "failed" in out, "%d %r" % (rc, out))
-    # a hang past its bound, on a fake clock whose bound is over at once: no wall-clock bound to
-    # miss at load (6 quick gates red on 'secs < 10'); the hang is killed and said
-    rc, out, pid = run("echo $$ >$PIDFILE; exec sleep 300", timeout="1", clock="exit 0")
+    # a hang past its bound, on a fake clock whose bound is over as soon as the pick runs: no
+    # wall-clock bound to miss at load (6 quick gates red on 'secs < 10'), and no race with the
+    # pick's start (a clock over at once killed it before it wrote its pid: red 5/5 on e0a6be4cb's
+    # release pass); the hang is killed and said
+    rc, out, pid = run("echo $$ >$PIDFILE; exec sleep 300", timeout="1",
+                       clock="until [ -s $PIDFILE ]; do sleep 0.05; done; exit 0")
     check("a hang: exit 0 at its bound, the pick killed", rc == 0 and "no answer in 1 s" in out and pid
           and not alive(pid), "%s %r pid %s alive %s" % (rc, out, pid, alive(pid)))
     rc, out, _ = run("echo 'ALL no coverage map'")
