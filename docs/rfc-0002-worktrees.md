@@ -223,9 +223,13 @@ Sur macOS (APFS), un nouveau worktree est un clone copy-on-write
 mis à la base du worktree avant chaque clone (rust/switchboard/src/cow.rs, le
 procédé de `tools/cowtree` du repo dashboard). Sur le repo dashboard (135k
 fichiers) : 3,3 s, ~50 Mo et ~500 FSEvents au lieu de 28 s, 1,8 Go et 154k
-FSEvents. Le premier worktree d'un hub crée le modèle (un checkout complet).
-Pas APFS, un autre volume que le modèle, un repo bare ou avec `core.worktree`,
-ou une étape qui échoue : un `git worktree add` simple, comme avant.
+FSEvents, quand le repo a déjà `extensions.worktreeConfig` (le clone reçoit
+alors `core.checkStat=minimal`) ; sinon l'index du clone est rafraîchi une
+fois (un rehash : ~24 s, ~85 Mo, ~500 FSEvents). bise n'active jamais
+`extensions.worktreeConfig`. Le premier worktree d'un hub crée le modèle (un
+checkout complet). Pas APFS, un autre volume que le modèle, un repo bare, avec
+`core.worktree` ou un sparse checkout, ou une étape qui échoue : un `git
+worktree add` simple, comme avant.
 
 ## 8. Ajouts au modèle de données
 
