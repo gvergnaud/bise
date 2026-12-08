@@ -100,7 +100,8 @@ impl Shell {
         std::thread::spawn(move || {
             let base = how.base(&shared);
             let git = |dir: &Path, args: &[&str]| crate::worktree::git(dir, args).ok();
-            let tmp = |p: &Path| bise_home::hub_state::is_agent_tmp(&home, p);
+            // the clones' template (cow.rs) is no one's worktree either
+            let tmp = |p: &Path| bise_home::hub_state::is_agent_tmp(&home, p) || crate::cow::is_template(p);
             let ports = Ports { git: &git, tmp: &tmp, slots: &slots, last: &last };
             let (items, facts) = scan(&shared, &base, &agents, &ports);
             let v = HubEv::Worktrees { project, items }.to_value();

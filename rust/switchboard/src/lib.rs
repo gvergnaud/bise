@@ -59,6 +59,7 @@ pub mod client;
 pub mod activity;
 pub mod computer_use;
 pub mod contexts;
+pub mod cow;
 pub mod core;
 pub mod core_proc;
 #[cfg(test)]
