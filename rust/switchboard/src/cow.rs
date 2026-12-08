@@ -9,13 +9,18 @@
 //! a dot name: the sweep skips it), moved to the new worktree's base before
 //! each clone. The new worktree is registered with `git worktree add
 //! --no-checkout`, gets clones of the template's top-level entries and of
-//! its index, and `core.checkStat=minimal` + `core.trustctime=false` in its
-//! own `config.worktree` (clones have new inodes and ctimes: git compares
-//! size and mtime only, and never rehashes the tree).
+//! its index. Clones have new inodes and ctimes, which git's index stat
+//! check sees as changes: a repo with `extensions.worktreeConfig` on (the
+//! user's choice; bise never turns it on) gets `core.checkStat=minimal` +
+//! `core.trustctime=false` in the clone's own `config.worktree` (git then
+//! compares size and mtime and never rehashes); else the clone's index is
+//! refreshed once (`update-index --refresh`: one rehash of the tree, no
+//! write of its files).
 //!
 //! Not macOS, not APFS, the template on another volume than the worktree,
-//! a bare repo or one with `core.worktree`, `[worktree] clone = false`, or
-//! any step failing: a plain `git worktree add`, as before. Only the place
+//! a bare repo, one with `core.worktree` or a sparse checkout, `[worktree]
+//! clone = false`, or any step failing: a plain `git worktree add`, as
+//! before. Only the place
 //! worker (daemon/place_work.rs, one job at a time per hub) calls [`add`],
 //! so the template needs no lock.
 //!
@@ -63,11 +68,11 @@ pub fn add(ws: &Path, worktrees: &Path, clone: bool, branch: &str, path: &Path, 
 /// worktree, no branch and no folder behind.
 fn cloned(ws: &Path, worktrees: &Path, branch: &str, path: &Path, base: &str) -> Result<(), String> {
     let tpl = template_of(worktrees, ws);
-    eligible(ws, tpl.parent().unwrap_or(worktrees), path)?;
+    let minimal = eligible(ws, tpl.parent().unwrap_or(worktrees), path)?;
     ensure_template(ws, &tpl, base)?;
     let ps = path.to_string_lossy();
     crate::worktree::git(ws, &["worktree", "add", "-q", "--no-checkout", "-b", branch, &ps, base])?;
-    fill(&tpl, path, base).inspect_err(|_| {
+    fill(&tpl, path, base, minimal).inspect_err(|_| {
         let admin = crate::worktree::git(path, &["rev-parse", "--absolute-git-dir"]).ok();
         let _ = std::fs::remove_dir_all(path);
         if let Some(a) = admin {
@@ -78,9 +83,10 @@ fn cloned(ws: &Path, worktrees: &Path, branch: &str, path: &Path, base: &str) ->
 }
 
 /// macOS, the template's folder and the worktree's on one APFS volume, a
-/// plain repo; `extensions.worktreeConfig` on (the per-worktree stat
-/// setting needs it), as `cowtree` does.
-fn eligible(ws: &Path, tpl_parent: &Path, path: &Path) -> Result<(), String> {
+/// plain repo, no sparse checkout (the template is the whole tree). Ok:
+/// whether the repo has `extensions.worktreeConfig` on (the per-worktree
+/// stat setting needs it).
+fn eligible(ws: &Path, tpl_parent: &Path, path: &Path) -> Result<bool, String> {
     if !cfg!(target_os = "macos") {
         return Err("not macOS".into());
     }
@@ -96,10 +102,10 @@ fn eligible(ws: &Path, tpl_parent: &Path, path: &Path) -> Result<(), String> {
     if get("core.bare") == "true" || !get("core.worktree").is_empty() {
         return Err("a bare repo or core.worktree set".into());
     }
-    if get("extensions.worktreeConfig") != "true" {
-        crate::worktree::git(ws, &["config", "extensions.worktreeConfig", "true"])?;
+    if get("core.sparseCheckout") == "true" {
+        return Err("a sparse checkout".into());
     }
-    Ok(())
+    Ok(get("extensions.worktreeConfig") == "true")
 }
 
 /// The template at `base`, clean, its index fresh (made at first).
@@ -120,9 +126,9 @@ fn ensure_template(ws: &Path, tpl: &Path, base: &str) -> Result<(), String> {
 }
 
 /// The worktree at `path` (registered, no checkout) gets the template's
-/// files and index, the stat setting, then the post-checkout hook a
-/// plain `worktree add` runs.
-fn fill(tpl: &Path, path: &Path, base: &str) -> Result<(), String> {
+/// files and index, the stat setting (`minimal`) or a refreshed index,
+/// then the post-checkout hook a plain `worktree add` runs.
+fn fill(tpl: &Path, path: &Path, base: &str, minimal: bool) -> Result<(), String> {
     let git = crate::worktree::git;
     for e in std::fs::read_dir(tpl).map_err(|e| format!("{}: {e}", tpl.display()))? {
         let e = e.map_err(|e| e.to_string())?;
@@ -132,8 +138,13 @@ fn fill(tpl: &Path, path: &Path, base: &str) -> Result<(), String> {
     }
     let admin = |d: &Path| git(d, &["rev-parse", "--absolute-git-dir"]).map(PathBuf::from);
     clonefile(&admin(tpl)?.join("index"), &admin(path)?.join("index"))?;
-    git(path, &["config", "--worktree", "core.checkStat", "minimal"])?;
-    git(path, &["config", "--worktree", "core.trustctime", "false"])?;
+    if minimal {
+        git(path, &["config", "--worktree", "core.checkStat", "minimal"])?;
+        git(path, &["config", "--worktree", "core.trustctime", "false"])?;
+    } else {
+        // exit 1 when a file differs: none does, and status would say
+        let _ = git(path, &["update-index", "-q", "--refresh"]);
+    }
     let zero = "0".repeat(base.len());
     let _ = git(path, &["hook", "run", "--ignore-missing", "post-checkout", "--", &zero, base, "1"]);
     Ok(())

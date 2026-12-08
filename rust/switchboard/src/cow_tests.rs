@@ -47,8 +47,10 @@ fn a_clone_is_a_clean_worktree_at_its_base() {
     assert_eq!(std::fs::read_to_string(p.join("d/e/g")).unwrap(), "deep\n");
     assert!(std::fs::symlink_metadata(p.join("link")).unwrap().file_type().is_symlink());
     assert_eq!(git(&p, &["status", "--porcelain"]).unwrap(), "");
-    assert_eq!(git(&p, &["config", "--worktree", "core.checkStat"]).unwrap(), "minimal");
-    assert!(git(&ws, &["config", "--get", "core.checkStat"]).is_err(), "the repo's own config is untouched");
+    // worktreeConfig off: never turned on, the clone's index refreshed
+    assert!(git(&ws, &["config", "--get", "extensions.worktreeConfig"]).is_err(), "the repo's config is untouched");
+    assert!(git(&ws, &["config", "--get", "core.checkStat"]).is_err());
+    assert_eq!(git(&p, &["diff-files", "--name-only"]).unwrap(), "", "no stat mismatch left");
     // a same-size edit (another mtime) shows
     std::thread::sleep(std::time::Duration::from_millis(1100));
     std::fs::write(p.join("f"), "x\ny\n").unwrap();
@@ -65,6 +67,13 @@ fn a_clone_is_a_clean_worktree_at_its_base() {
     assert_eq!(git(&q, &["status", "--porcelain", "--ignored"]).unwrap(), "");
     // the first clone kept its own edit
     assert_eq!(std::fs::read_to_string(p.join("f")).unwrap(), "x\ny\n");
+    // worktreeConfig on (the user's): the stat setting in the clone's own config
+    sh(&ws, "git config extensions.worktreeConfig true");
+    let (r, m) = made(&ws, &wts, "c", &two);
+    assert_eq!(m, Made::Cloned);
+    assert_eq!(git(&r, &["config", "--worktree", "core.checkStat"]).unwrap(), "minimal");
+    assert!(git(&ws, &["config", "--get", "core.checkStat"]).is_err(), "the repo's own config is untouched");
+    assert_eq!(git(&r, &["status", "--porcelain"]).unwrap(), "");
     let _ = std::fs::remove_dir_all(root);
 }
 
@@ -89,6 +98,18 @@ fn off_is_a_plain_checkout() {
     let m = add(&ws, &wts, false, "a", &path, &two).unwrap();
     assert!(matches!(m, Made::Checkout(_)), "{m:?}");
     assert_eq!(git(&path, &["status", "--porcelain"]).unwrap(), "");
+    assert!(!template_of(&wts, &ws).exists());
+    let _ = std::fs::remove_dir_all(root);
+}
+
+/// A sparse checkout: a plain one (the template is the whole tree).
+#[test]
+fn a_sparse_checkout_is_not_cloned() {
+    let (root, ws, wts) = repo("sparse");
+    sh(&ws, "git sparse-checkout set d");
+    let two = git(&ws, &["rev-parse", "main"]).unwrap();
+    let (_, m) = made(&ws, &wts, "a", &two);
+    assert!(matches!(&m, Made::Checkout(why) if why.contains("sparse") || why.contains("macOS")), "{m:?}");
     assert!(!template_of(&wts, &ws).exists());
     let _ = std::fs::remove_dir_all(root);
 }
