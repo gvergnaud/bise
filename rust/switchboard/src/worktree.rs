@@ -20,6 +20,9 @@ pub struct Config {
     pub branch_prefix: String,
     pub copy: Vec<String>,
     pub setup: String,
+    /// A new worktree cloned copy-on-write from a template (cow.rs);
+    /// `clone = false`: a plain `git worktree add`.
+    pub clone: bool,
 }
 
 impl Default for Config {
@@ -30,6 +33,7 @@ impl Default for Config {
             branch_prefix: "sb/".into(),
             copy: Vec::new(),
             setup: String::new(),
+            clone: true,
         }
     }
 }
@@ -71,6 +75,7 @@ impl Config {
                 }
                 "branch_prefix" => c.branch_prefix = toml_str(v),
                 "setup" => c.setup = toml_str(v),
+                "clone" => c.clone = toml_str(v) != "false",
                 "copy" => {
                     let inner = v.trim().trim_start_matches('[');
                     let inner = inner.split(']').next().unwrap_or("");
@@ -387,6 +392,19 @@ impl GitEnv {
         }
     }
 
+    /// The worktree `path` on a new `branch` at `base`: a copy-on-write
+    /// clone when it can (cow.rs), else a checkout, with why in the log.
+    fn add(&mut self, branch: &str, path: &Path, base: &str) -> Result<(), String> {
+        // a commit: the template's HEAD compares to it
+        let commit = git(self.ws(), &["rev-parse", "--verify", &format!("{}^{{commit}}", base)])?;
+        let ws = self.paths.workspace.clone();
+        match crate::cow::add(&ws, &self.paths.worktrees, self.config.clone, branch, path, &commit)? {
+            crate::cow::Made::Cloned => (self.log)(&format!("worktree {} cloned from the template", path.display())),
+            crate::cow::Made::Checkout(why) => (self.log)(&format!("worktree {} checked out, not cloned: {why}", path.display())),
+        }
+        Ok(())
+    }
+
     /// The folder's owner: the task (its name may differ, `fix-2`).
     fn own(&self, path: &Path, name: &str) {
         if let Some(d) = self.task_dir(path) {
@@ -430,10 +448,7 @@ impl Env for GitEnv {
             std::fs::create_dir_all(p).map_err(|e| e.to_string())?;
         }
         let ps = path.to_string_lossy().to_string();
-        git(
-            self.ws(),
-            &["worktree", "add", "-q", "-b", &branch, &ps, &base],
-        )?;
+        self.add(&branch, &path, &base)?;
         self.own(&path, name);
         let result = (|| {
             if with_changes {
@@ -478,7 +493,7 @@ impl Env for GitEnv {
             std::fs::create_dir_all(p).map_err(|e| e.to_string())?;
         }
         let ps = path.to_string_lossy().to_string();
-        git(self.ws(), &["worktree", "add", "-q", "-b", &branch, &ps, &base])?;
+        self.add(&branch, &path, &base)?;
         self.own(&path, name);
         if let Err(e) = self.prepare(&path) {
             self.remove(&path, &branch);
@@ -600,28 +615,14 @@ impl Env for GitEnv {
         match snapshot {
             Some(r) => {
                 let commit = git(self.ws(), &["rev-parse", "--verify", r])?;
-                git(
-                    self.ws(),
-                    &[
-                        "worktree",
-                        "add",
-                        "-q",
-                        "-b",
-                        &branch,
-                        &ps,
-                        &format!("{}^", commit),
-                    ],
-                )?;
+                self.add(&branch, &path, &format!("{}^", commit))?;
                 git(&path, &["checkout", &commit, "--", "."])?;
                 git(&path, &["reset", "-q"])?;
                 let _ = git(self.ws(), &["update-ref", "-d", r]);
             }
             None => {
                 let base = ws.base_commit.clone().unwrap_or_else(|| "HEAD".into());
-                git(
-                    self.ws(),
-                    &["worktree", "add", "-q", "-b", &branch, &ps, &base],
-                )?;
+                self.add(&branch, &path, &base)?;
             }
         }
         self.own(&path, name);

@@ -215,7 +215,17 @@ base = ""                        # vide = la pointe de main ; ou "origin/main", 
 branch_prefix = "sb/"
 copy = [".env", ".env.local"]    # copiés du workspace s'ils existent
 setup = ""                       # par exemple "pnpm install --frozen-lockfile"
+clone = true                     # false = un `git worktree add` simple (voir plus bas)
 ```
+
+Sur macOS (APFS), un nouveau worktree est un clone copy-on-write
+(`clonefile`) d'un checkout modèle, `<worktrees>/.template.noindex/<repo>`,
+mis à la base du worktree avant chaque clone (rust/switchboard/src/cow.rs, le
+procédé de `tools/cowtree` du repo dashboard). Sur le repo dashboard (135k
+fichiers) : 3,3 s, ~50 Mo et ~500 FSEvents au lieu de 28 s, 1,8 Go et 154k
+FSEvents. Le premier worktree d'un hub crée le modèle (un checkout complet).
+Pas APFS, un autre volume que le modèle, un repo bare ou avec `core.worktree`,
+ou une étape qui échoue : un `git worktree add` simple, comme avant.
 
 ## 8. Ajouts au modèle de données
 
