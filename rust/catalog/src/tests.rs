@@ -701,6 +701,22 @@ fn thinking_and_betas_per_model_reach_the_handoff() {
 }
 
 #[test]
+fn gpt_6_3_astra_is_listed_on_every_openai_route() {
+    // developers.openai.com/api/docs/models/gpt-6.3-astra, 2026-12-12
+    let c = Catalog::builtin();
+    for id in ["openai/gpt-6.3-astra", "chatgpt/gpt-6.3-astra", "openrouter/openai/gpt-6.3-astra"] {
+        let m = c.resolve(id);
+        assert_eq!(m.known, Known::Listed, "{id}");
+        assert_eq!((m.caps.context, m.caps.max_output), (1_050_000, 128_000), "{id}");
+        assert!(m.caps.vision && m.caps.tools, "{id}");
+    }
+    let api = c.resolve("openai/gpt-6.3-astra");
+    assert_eq!(api.efforts(), ["low", "medium", "high", "xhigh", "max"]);
+    assert_eq!(api.price, Price { input: Some(8_000_000), output: Some(40_000_000), cache_read: Some(400_000), cache_write: Some(10_000_000) });
+    assert_eq!(c.resolve("chatgpt/gpt-6.3-astra").price, Price::default(), "the plan pays");
+}
+
+#[test]
 fn prices_come_from_the_model_then_its_provider() {
     let c = Catalog::builtin();
     let p = c.resolve("anthropic/claude-sonnet-5-5").price;

@@ -251,7 +251,17 @@ effort = "medium"
 # unsupported_parameter, Gauthier's report on the Datadog AI Gateway)
 max_tokens_field = "max_completion_tokens"
 
-# the flagship, for complex reasoning and coding
+# the newest flagship. Checked 2026-12-12:
+# developers.openai.com/api/docs/models/gpt-6.3-astra (Responses + Chat
+# Completions, function calling, 1.05M context (922K in), 128K output,
+# reasoning low..max, $8 / $0.40 cached / $10 cache write / $40 out)
+[models."openai/gpt-6.3-astra"]
+input_price = 8
+output_price = 40
+cache_read_price = 0.4
+cache_write_price = 10
+
+# the flagship before 6.3, for complex reasoning and coding
 [models."openai/gpt-6-astra"]
 input_price = 10
 output_price = 50
@@ -312,6 +322,10 @@ efforts = "low,medium,high,xhigh,max"
 effort = "medium"
 
 [models."chatgpt/gpt-6.1-sol"]
+
+# on the plan only when the account's GET /v1/models lists it (OpenAI's
+# rollout to Plus/Pro/Business, Dec 2026)
+[models."chatgpt/gpt-6.3-astra"]
 
 [models."chatgpt/gpt-6-astra"]
 
@@ -507,6 +521,14 @@ input_price = 4
 output_price = 20
 cache_read_price = 0.2
 cache_write_price = 5
+
+# openrouter.ai/api/v1/models, checked 2026-12-12
+[models."openrouter/openai/gpt-6.3-astra"]
+context = 1050000
+max_output = 128000
+vision = true
+input_price = 8
+output_price = 40
 
 [models."openrouter/openai/gpt-6-astra"]
 context = 1050000
