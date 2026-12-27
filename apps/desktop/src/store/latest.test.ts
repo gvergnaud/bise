@@ -64,6 +64,9 @@ describe('Latest', () => {
     expect(late.projects()).toEqual(early.projects());
     expect(late.prefs()).toEqual(early.prefs());
     expect(late.accounts()).toEqual(early.accounts());
+    // settings · Setup's roles: the core sends its gauge only when it changed
+    expect(early.setupGauge(), 'the fixtures hold a gauge').not.toBeNull();
+    expect(late.setupGauge()).toEqual(early.setupGauge());
     const p = early.projects()[0]?.project ?? '';
     expect(late.cards(p)).toEqual(early.cards(p));
     expect(late.agents('acme-1a2b3c4d')).toEqual(early.agents('acme-1a2b3c4d'));

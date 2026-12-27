@@ -30,6 +30,10 @@ export const STATE_TAGS: ReadonlySet<string> = new Set([
   // each role's model: sent at the core's start, so a window that loads later needs it kept
   // (settings' roles, the voice bar's 'Voxtral · Mistral')
   'roles',
+  // settings · Setup's gauge: the core sends it only when it changed (core/gauge.rs emit_gauge),
+  // so a window that loaded after the core's start showed no role list (keep-all's key case, red
+  // when the window came up slow under the coverage run)
+  'setup_gauge',
   // the sidebar's '◷ scheduled n' and each agent's next wake (desktop-screens v6)
   'scheduled',
   // a project's hub refused this core: kept until its hub welcomes it again
