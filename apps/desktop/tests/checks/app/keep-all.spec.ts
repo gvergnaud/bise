@@ -340,12 +340,8 @@ test('app/keep-all: a key typed in settings is never kept', async () => {
     // (settings/setupPage.tsx; under load that ask comes late): he opens it
     const fold = page.getByTestId('settings.fold.accounts');
     await expect(add.or(page.getByTestId('settings.key.field')).or(fold).first(), 'the key form or its fold').toBeVisible({ timeout: 10_000 });
-    // a click before the page's handlers are on is lost (a slow start: the coverage run of the
-    // release's checks, 2026-12-27): he clicks again until the fold opens
-    await expect(async () => {
-      if ((await add.or(page.getByTestId('settings.key.field')).count()) === 0 && (await fold.getAttribute('aria-expanded')) !== 'true') await fold.click();
-      await expect(add.or(page.getByTestId('settings.key.field')).first()).toBeVisible({ timeout: 2000 });
-    }, 'the key form').toPass({ timeout: 20_000 });
+    if ((await add.or(page.getByTestId('settings.key.field')).count()) === 0 && (await fold.getAttribute('aria-expanded')) !== 'true') await fold.click();
+    await expect(add.or(page.getByTestId('settings.key.field')).first(), 'the key form').toBeVisible({ timeout: 10_000 });
     if (await add.isVisible()) await add.click();
     const key = page.getByTestId('settings.key.field');
     await expect(key).toBeVisible({ timeout: 5000 });
