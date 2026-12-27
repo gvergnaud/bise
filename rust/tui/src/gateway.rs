@@ -155,28 +155,51 @@ pub(crate) fn live_get(url: &str, key: &str) -> Result<Got, NoAnswer> {
 /// then the unknown ones, each in the gateway's order. Pure.
 pub(crate) fn rows(c: &bise_catalog::Catalog, provider: &str, ids: &[String]) -> Vec<GatewayModel> {
     let Some(p) = c.provider(provider) else { return Vec::new() };
-    // a provider's own pick, as a catalog name, with its provider's place
-    let picks: Vec<String> = c.providers.iter().filter(|q| !q.gateway && !q.hidden && q.chats() && !q.model.is_empty()).map(|q| format!("{}/{}", q.id, q.model)).collect();
-    let mut rec: Vec<(usize, GatewayModel)> = Vec::new();
-    let mut known = Vec::new();
+    // each provider's own pick, as the ids of its line: the pick, then
+    // the models it replaces (`replaces`), newest first, in the
+    // providers' order. A gateway that lags (Opus 5.5 while the pick is
+    // 5.6) still has that line's newest it lists recommended.
+    let lines: Vec<Vec<String>> = c.providers.iter().filter(|q| !q.gateway && !q.hidden && q.chats() && !q.model.is_empty()).map(|q| pick_line(c, &format!("{}/{}", q.id, q.model))).collect();
+    // each known id with its line and its place in it (the same model
+    // under another provider's name counts too: the hidden proxy's)
+    let mut found: Vec<(GatewayModel, Option<(usize, usize)>)> = Vec::new();
     let mut unknown = Vec::new();
     for id in ids {
         match bise_catalog::gateway_id(c, p, id) {
             Some(name) => {
                 let r = c.resolve(&name);
                 let row = GatewayModel { id: id.clone(), label: bise_catalog::names::long_name(&name), known: true, recommended: false, context: Some(r.caps.context).filter(|n| *n > 0) };
-                // the same model under another provider's pick counts too (the hidden proxy's)
                 let bare = bise_catalog::split_name(&name).map_or(name.as_str(), |(_, m)| m);
-                match picks.iter().position(|pk| bise_catalog::split_name(pk).is_some_and(|(_, m)| m == bare)) {
-                    Some(at) => rec.push((at, GatewayModel { recommended: true, ..row })),
-                    None => known.push(row),
-                }
+                let at = lines.iter().enumerate().find_map(|(l, ids)| ids.iter().position(|m| m == bare).map(|age| (l, age)));
+                found.push((row, at));
             }
             None => unknown.push(GatewayModel { id: id.clone(), label: id.clone(), known: false, recommended: false, context: None }),
         }
     }
+    // a line's newest the gateway has is its recommended one; the older ones are only known
+    let newest = |l: usize| found.iter().filter_map(|(_, at)| at.filter(|(x, _)| *x == l).map(|(_, age)| age)).min();
+    let mut rec: Vec<(usize, GatewayModel)> = Vec::new();
+    let mut known = Vec::new();
+    for (row, at) in found.iter().cloned() {
+        match at {
+            Some((l, age)) if newest(l) == Some(age) => rec.push((l, GatewayModel { recommended: true, ..row })),
+            _ => known.push(row),
+        }
+    }
     rec.sort_by_key(|(at, _)| *at);
     rec.into_iter().map(|(_, r)| r).chain(known).chain(unknown).collect()
+}
+
+/// A pick and the models it replaces, as ids without their provider,
+/// newest first (at most 8: a loop in `replaces` ends there).
+fn pick_line(c: &bise_catalog::Catalog, pick: &str) -> Vec<String> {
+    let mut line = Vec::new();
+    let mut at = Some(pick.to_string());
+    while let Some(name) = at.filter(|_| line.len() < 8) {
+        line.push(bise_catalog::split_name(&name).map_or(name.clone(), |(_, m)| m.to_string()));
+        at = c.model(&name).and_then(|m| m.replaces.clone());
+    }
+    line
 }
 
 #[cfg(test)]
@@ -252,6 +275,22 @@ mod tests {
         assert_eq!((last.id.as_str(), last.label.as_str(), last.known, last.context), ("my-own-model", "my-own-model", false, None));
         // not a gateway: nothing
         assert!(rows(&c, "nope", &ids).is_empty());
+    }
+
+    #[test]
+    fn a_gateway_that_lags_keeps_the_newest_of_the_picks_line_recommended() {
+        // Anthropic's pick is Opus 5.6; a gateway with 5.5 only (his, Dec 2026) still has a Claude on top
+        let c = bise_catalog::Catalog::builtin();
+        let rec = |ids: &[&str]| -> Vec<String> {
+            let ids: Vec<String> = ids.iter().map(|s| s.to_string()).collect();
+            rows(&c, "litellm", &ids).into_iter().filter(|m| m.recommended).map(|m| m.id).collect()
+        };
+        assert_eq!(rec(&["azure_ai/claude-opus-5-5"]), ["azure_ai/claude-opus-5-5"]);
+        // both: only the newest, 5.5 stays known below it
+        let ids: Vec<String> = ["azure_ai/claude-opus-5-5", "azure_ai/claude-opus-5-6"].map(String::from).to_vec();
+        let r = rows(&c, "litellm", &ids);
+        assert_eq!(r.iter().map(|m| (m.id.as_str(), m.recommended)).collect::<Vec<_>>(), [("azure_ai/claude-opus-5-6", true), ("azure_ai/claude-opus-5-5", false)]);
+        assert_eq!(r[0].label, "opus 5.6");
     }
 
     #[test]
