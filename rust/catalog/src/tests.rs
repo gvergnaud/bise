@@ -717,6 +717,41 @@ fn gpt_6_3_astra_is_listed_on_every_openai_route() {
 }
 
 #[test]
+fn gpt_6_3_astra_is_listed_on_the_gateway_behind_foundry() {
+    // the internal AI gateway lists azure_ai/gpt-6.3-astra; one tool call through it worked, 2026-12-27
+    let c = Catalog::builtin();
+    let m = c.resolve("foundry/azure_ai/gpt-6.3-astra");
+    assert_eq!(m.known, Known::Listed);
+    assert_eq!((m.api.as_str(), m.caps.context, m.caps.max_output), ("anthropic", 1_050_000, 32_768), "foundry's wire and output");
+    assert_eq!(m.efforts(), ["low", "medium", "high", "xhigh", "max"]);
+}
+
+#[test]
+fn claude_opus_5_6_is_listed_on_anthropic_and_openrouter() {
+    // platform.claude.com/docs/en/models/opus-5-6, openrouter.ai/api/v1/models, 2026-12-27
+    let c = Catalog::builtin();
+    for (id, old) in [
+        ("anthropic/claude-opus-5-6", "anthropic/claude-opus-5-5"),
+        ("openrouter/anthropic/claude-opus-5.6", "openrouter/anthropic/claude-opus-5.5"),
+    ] {
+        let m = c.resolve(id);
+        assert_eq!(m.known, Known::Listed, "{id}");
+        assert_eq!((m.caps.context, m.caps.max_output), (1_000_000, 128_000), "{id}");
+        assert!(m.caps.vision && m.caps.tools, "{id}");
+        assert_eq!(m.efforts(), ["low", "medium", "high", "xhigh", "max"], "{id}: thinking can't be turned off");
+        assert_eq!(m.price, Price { input: Some(4_000_000), output: Some(20_000_000), cache_read: Some(200_000), cache_write: Some(5_000_000) }, "{id}");
+        assert_eq!(c.resolve(old).known, Known::Listed, "{old} stays for the configs that pin it");
+    }
+    let news = |id: &str| c.model(id).and_then(|m| m.replaces.clone());
+    assert_eq!(news("anthropic/claude-opus-5-6").as_deref(), Some("anthropic/claude-opus-5-5"));
+    assert_eq!(news("openrouter/anthropic/claude-opus-5.6"), None, "opus-5.6 is not opus-5.5's family");
+    assert_eq!(c.resolve("anthropic/claude-opus-5-6").caps.thinking, "adaptive", "always on");
+    assert_eq!(c.provider("anthropic").map(|p| p.model.as_str()), Some("claude-opus-5-6"), "a new Anthropic key starts on 5.6");
+    // the gateway behind foundry doesn't serve 5.6 yet: no news pushes his roles there
+    assert!(c.models.iter().all(|m| m.provider != "foundry" || m.replaces.is_none()));
+}
+
+#[test]
 fn prices_come_from_the_model_then_its_provider() {
     let c = Catalog::builtin();
     let p = c.resolve("anthropic/claude-sonnet-5-5").price;

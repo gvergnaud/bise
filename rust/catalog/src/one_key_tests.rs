@@ -11,7 +11,7 @@ use super::*;
 
 /// (provider, main, small jobs, checker, voice)
 const TABLE: &[(&str, &str, &str, &str, &str)] = &[
-    ("anthropic", "claude-opus-5-5", "claude-haiku-4-5", "anthropic/claude-haiku-4-5", "-"),
+    ("anthropic", "claude-opus-5-6", "claude-haiku-4-5", "anthropic/claude-haiku-4-5", "-"),
     ("foundry", "claude-opus-5-5", "claude-haiku-4-5", "foundry/claude-haiku-4-5", "-"),
     ("openai", "gpt-6-astra", "gpt-6-luna", "openai/gpt-6-luna", "openai/gpt-transcribe"),
     ("google", "gemini-3.8-flash", "gemini-3.5-flash-lite", "google/gemini-3.5-flash-lite", "-"),
@@ -199,8 +199,9 @@ fn a_chatgpt_sign_in_alone_gives_every_role_a_plan_model() {
 #[test]
 fn pick_for_keeps_main_of_that_provider_else_the_providers_pick() {
     let c = Setup::from_text(None, &|_| None).catalog;
-    assert_eq!(roles::pick_for(&c, "anthropic", "").as_deref(), Some("anthropic/claude-opus-5-5"));
-    assert_eq!(roles::pick_for(&c, "anthropic", "openai/gpt-6-astra").as_deref(), Some("anthropic/claude-opus-5-5"));
+    assert_eq!(roles::pick_for(&c, "anthropic", "").as_deref(), Some("anthropic/claude-opus-5-6"));
+    assert_eq!(roles::pick_for(&c, "anthropic", "openai/gpt-6-astra").as_deref(), Some("anthropic/claude-opus-5-6"));
+    assert_eq!(roles::pick_for(&c, "anthropic", "anthropic/claude-opus-5-5").as_deref(), Some("anthropic/claude-opus-5-5"), "a pinned 5.5 stays");
     assert_eq!(roles::pick_for(&c, "anthropic", "anthropic/claude-haiku-4-5").as_deref(), Some("anthropic/claude-haiku-4-5"));
     assert_eq!(roles::pick_for(&c, "no-such", ""), None);
 }

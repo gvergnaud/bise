@@ -35,7 +35,7 @@ fn pick_among_reads_the_list_first_and_the_catalog_as_the_fallback() {
     // pick_for reads the catalog's list; another provider has none
     let c = catalog_with(his_list());
     assert_eq!(roles::pick_for(&c, "chatgpt", "").as_deref(), Some("chatgpt/gpt-6-luna"));
-    assert_eq!(roles::pick_for(&c, "anthropic", "").as_deref(), Some("anthropic/claude-opus-5-5"));
+    assert_eq!(roles::pick_for(&c, "anthropic", "").as_deref(), Some("anthropic/claude-opus-5-6"));
     assert_eq!(swap_of(&c, "anthropic/claude-opus-5-5"), None);
     // the sign-in's defaults: the same rule
     let (main, _) = roles::one_login_defaults(&c, "chatgpt", "openai", &his_list()).unwrap();
