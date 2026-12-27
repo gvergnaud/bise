@@ -14,4 +14,9 @@ bend-images = { path = "../images" }
 bise-proto = { path = "../proto" }
 serde_json = "1"
 
+# proc-macro dylibs stay unstripped: the CLT 27.2 workaround, see
+# rust/Cargo.toml (ld-27106.1); remove both together
+[profile.release.build-override]
+strip = "none"
+
 [workspace]

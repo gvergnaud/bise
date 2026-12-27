@@ -13,6 +13,22 @@ license = "Apache-2.0"
 [profile.dev.package."*"]
 opt-level = 3
 debug = false
+# A toolchain workaround (architect m_68436): proc-macro dylibs stay
+# unstripped. Without debug info cargo strips them, and Command Line Tools
+# 27.2 (ld-27106.1, installed here 2026-12-14) writes a stripped dylib
+# rustc can't load: "libserde_derive-*.dylib: mis-aligned LINKEDIT string
+# pool", so every fresh target failed to build. Our binaries still strip.
+# build-override covers proc-macros and build scripts, but package."*"
+# outranks it for the dependencies, so dev needs both. Remove all three
+# once a CLT strips a proc-macro dylib right: check with a scratch crate
+# that derives serde::Serialize under this profile, without these lines.
+strip = "none"
+
+[profile.dev.build-override]
+strip = "none"
+
+[profile.release.build-override]
+strip = "none"
 
 # the kitty keyboard protocol's associated text (ctrl-hints): see
 # vendor/crossterm/README-bise.md
