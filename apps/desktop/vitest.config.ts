@@ -30,6 +30,9 @@ const BIMS_LAWS = [
   'src/bims/parkpath.test.ts',
 ];
 
+// Node's own web storage turned off in the test workers where it is on by default (Node 25+)
+const WEBSTORAGE_OFF = Number(process.versions.node.split('.')[0]) >= 25 ? ['--no-experimental-webstorage'] : [];
+
 export default defineConfig({
   plugins: [react()],
   resolve: { alias: { '@': resolve(__dirname, 'src') } },
@@ -45,6 +48,11 @@ export default defineConfig({
     passWithNoTests: true,
     // the window's keep starts empty for every test (src/test-setup.ts)
     setupFiles: ['src/test-setup.ts'],
+    // Node 25+ has its own localStorage global, undefined without --localstorage-file, and it
+    // hides the DOM environment's: every test that reads it failed ('reading getItem' of
+    // undefined, 33 of inbox/Block.test.tsx's 41 on Node 26.15, the tip gate of 9bedfb967).
+    // Node 22 (CI) has it off already and is left alone.
+    poolOptions: { forks: { execArgv: WEBSTORAGE_OFF }, threads: { execArgv: WEBSTORAGE_OFF } },
     // at most 4 workers: 11 workers at load 25 starved each other's RPC to the runner ('Timeout
     // calling onTaskUpdate', -43's gate), and 4 runs as fast: the long bims files set the wall
     // time. Under heavy-run, the job's share it gives (HEAVY_CPUS), at least 2: 4 each at load 45
