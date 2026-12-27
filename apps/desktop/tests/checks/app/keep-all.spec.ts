@@ -338,7 +338,9 @@ test('app/keep-all: a key typed in settings is never kept', async () => {
     const add = page.getByTestId('settings.key.add');
     // the key form sits in Setup's 'Accounts and keys' fold, closed unless a model waits for a key
     // (settings/setupPage.tsx; under load that ask comes late): he opens it
-    const fold = page.getByTestId('settings.fold.accounts');
+    // its head is the button (aria-expanded): the section's middle is past the head's words, so a
+    // click there opened nothing; it passed only when the app had opened the fold itself
+    const fold = page.getByTestId('settings.fold.accounts.head');
     await expect(add.or(page.getByTestId('settings.key.field')).or(fold).first(), 'the key form or its fold').toBeVisible({ timeout: 10_000 });
     if ((await add.or(page.getByTestId('settings.key.field')).count()) === 0 && (await fold.getAttribute('aria-expanded')) !== 'true') await fold.click();
     await expect(add.or(page.getByTestId('settings.key.field')).first(), 'the key form').toBeVisible({ timeout: 10_000 });
